@@ -56,6 +56,11 @@
     "install_prompt": "The EuroScope installer has opened. Complete the installation and close it to continue.",
     "version_recommended": "Recommended version by VATSIM Spain",
     "version_latest": "Latest available version",
+    "install_latest_badge": "Latest",
+    "latest_warning_title": "Install the latest version?",
+    "latest_warning_message": "VATSIM Spain recommends version {{recommended}}. The latest version has not been tested with our sectors and plugins and may cause issues. Do you want to select it anyway?",
+    "latest_warning_confirm": "Yes, use latest",
+    "latest_warning_cancel": "Keep recommended",
     "error_unknown": "Unknown error"
   },
   "config": {

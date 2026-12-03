@@ -8,6 +8,7 @@ import { CloseIcon } from '../../icons/Close.icon';
 import { CheckMarkIcon } from '../../icons/CheckMark.icon';
 import { FolderIcon } from '../../icons/Folder.icon';
 import { CheckBadgeIcon } from '../../icons/CheckBadge.icon';
+import ConfirmModal from '../../components/ConfirmModal.component';
 
 const VERSIONS = [
   {
@@ -43,7 +44,21 @@ export default function EuroscopeStepView({ onNext, onBack }: StepProps) {
   const [version, setVersion] = useState<string | null>(null);
   const [downloadPercent, setDownloadPercent] = useState(0);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [selectedVersionId, setSelectedVersionId] = useState<string | null>(null);
+  const [selectedVersionId, setSelectedVersionId] = useState<string>(
+    () => VERSIONS.find((v) => v.recommended)?.id ?? VERSIONS[0].id,
+  );
+  // Version waiting for user confirmation (non-recommended versions).
+  const [pendingVersionId, setPendingVersionId] = useState<string | null>(null);
+
+  const handleSelectVersion = (id: string) => {
+    if (id === selectedVersionId) return;
+    const v = VERSIONS.find((ver) => ver.id === id);
+    if (v && !v.recommended) {
+      setPendingVersionId(id);
+    } else {
+      setSelectedVersionId(id);
+    }
+  };
 
   useEffect(() => {
     window.electron.euroscope
@@ -241,50 +256,90 @@ export default function EuroscopeStepView({ onNext, onBack }: StepProps) {
           <p className="text-sm text-slate-400">
             {t('euroscope.install_select_version')}
           </p>
-          <div className="grid grid-cols-2 gap-3">
+          <div role="radiogroup" className="flex flex-col gap-2.5">
             {VERSIONS.map((v) => {
               const selected = selectedVersionId === v.id;
+              const accent = v.recommended
+                ? {
+                    card: 'bg-gradient-to-br from-blue-900/60 to-indigo-900/40 border-blue-400/60 shadow-md shadow-blue-950/50',
+                    ring: 'border-blue-400 bg-blue-500',
+                    version: 'text-blue-100',
+                    desc: 'text-blue-300/70',
+                  }
+                : {
+                    card: 'bg-gradient-to-br from-amber-950/40 to-zinc-900/40 border-amber-500/50 shadow-md shadow-amber-950/30',
+                    ring: 'border-amber-400 bg-amber-500',
+                    version: 'text-amber-100',
+                    desc: 'text-amber-300/70',
+                  };
               return (
                 <button
                   key={v.id}
                   type="button"
-                  onClick={() => setSelectedVersionId(v.id)}
+                  role="radio"
+                  aria-checked={selected}
+                  onClick={() => handleSelectVersion(v.id)}
                   className={[
-                    'group relative flex flex-col items-start gap-2 px-4 py-4 rounded-xl border text-left transition-all duration-150',
+                    'flex items-center gap-4 px-4 py-3.5 rounded-xl border text-left transition-all duration-150',
                     selected
-                      ? 'bg-gradient-to-br from-blue-900/70 to-indigo-900/50 border-blue-400/60 shadow-md shadow-blue-950/50'
-                      : v.recommended
-                        ? 'bg-gradient-to-br from-blue-950/60 to-indigo-950/40 border-blue-600/40 hover:border-blue-500/60 hover:from-blue-900/60 hover:to-indigo-900/40 shadow-sm shadow-blue-950/40'
-                        : 'bg-zinc-800/50 border-zinc-700/50 hover:border-zinc-600/60 hover:bg-zinc-700/50',
+                      ? accent.card
+                      : 'bg-zinc-800/50 border-zinc-700/50 hover:border-zinc-600/70 hover:bg-zinc-700/40',
                   ].join(' ')}
                 >
-                  <span className="flex items-center gap-2">
-                    <span
-                      className={`text-sm font-semibold ${selected || v.recommended ? 'text-blue-200' : 'text-slate-300'}`}
-                    >
-                      v{v.version}
-                    </span>
-                    {v.recommended && (
-                      <span className="text-xs px-2 py-0.5 rounded-full bg-blue-500/20 border border-blue-500/30 text-blue-300 font-medium">
-                        {t('euroscope.install_recommended_badge')}
-                      </span>
-                    )}
+                  <span
+                    className={[
+                      'flex items-center justify-center flex-shrink-0 w-5 h-5 rounded-full border-2 transition-colors',
+                      selected ? accent.ring : 'border-zinc-500',
+                    ].join(' ')}
+                  >
                     {selected && (
-                      <span className="flex items-center justify-center flex-shrink-0 w-4 h-4 ml-auto bg-blue-500 rounded-full">
-                        <CheckBadgeIcon className="text-white" />
-                      </span>
+                      <CheckBadgeIcon className="w-3 h-3 text-white" />
                     )}
                   </span>
-                  <span
-                    className={`text-xs ${selected || v.recommended ? 'text-blue-400/70' : 'text-slate-500'}`}
-                  >
-                    {t(v.descriptionKey)}
+                  <span className="flex flex-col flex-1 min-w-0 gap-1">
+                    <span className="flex flex-wrap items-center gap-2">
+                      <span
+                        className={`text-sm font-semibold ${selected ? accent.version : 'text-slate-200'}`}
+                      >
+                        EuroScope v{v.version}
+                      </span>
+                      {v.recommended ? (
+                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-blue-500/20 border border-blue-500/30 text-blue-300 font-medium">
+                          {t('euroscope.install_recommended_badge')}
+                        </span>
+                      ) : (
+                        <span className="text-[11px] px-2 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300/90 font-medium">
+                          {t('euroscope.install_latest_badge')}
+                        </span>
+                      )}
+                    </span>
+                    <span
+                      className={`text-xs ${selected ? accent.desc : 'text-slate-500'}`}
+                    >
+                      {t(v.descriptionKey)}
+                    </span>
                   </span>
                 </button>
               );
             })}
           </div>
         </div>
+      )}
+
+      {pendingVersionId && (
+        <ConfirmModal
+          title={t('euroscope.latest_warning_title')}
+          message={t('euroscope.latest_warning_message', {
+            recommended: VERSIONS.find((v) => v.recommended)?.version,
+          })}
+          confirmLabel={t('euroscope.latest_warning_confirm')}
+          cancelLabel={t('euroscope.latest_warning_cancel')}
+          onCancel={() => setPendingVersionId(null)}
+          onConfirm={() => {
+            setSelectedVersionId(pendingVersionId);
+            setPendingVersionId(null);
+          }}
+        />
       )}
 
       {phase === 'error' && (
