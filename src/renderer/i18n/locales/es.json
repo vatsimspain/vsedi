@@ -23,7 +23,8 @@
     "outdated": "Desactualizado ({{cycle}})",
     "notInstalled": "No instalado",
     "noData": "Sin datos",
-    "lastSectorsFolder": "Última carpeta de sectores"
+    "lastSectorsFolder": "Última carpeta de sectores",
+    "openSectorsFolder": "Abrir carpeta"
   },
   "changelog": {
     "title": "Novedades",

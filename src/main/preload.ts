@@ -93,6 +93,10 @@ const electronHandler = {
     ): Promise<Record<string, { date: string; cycle: string }[]>> =>
       ipcRenderer.invoke('airac:scan', folder),
   },
+  sectors: {
+    openFolder: (): Promise<boolean> =>
+      ipcRenderer.invoke('sectors:openFolder'),
+  },
   getVersion: () => app.getVersion(),
   ultraSecret: {
     onChange: (func: (enabled: boolean) => void) =>

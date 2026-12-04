@@ -23,7 +23,8 @@
     "outdated": "Outdated ({{cycle}})",
     "notInstalled": "Not installed",
     "noData": "No data",
-    "lastSectorsFolder": "Last sectors folder"
+    "lastSectorsFolder": "Last sectors folder",
+    "openSectorsFolder": "Open folder"
   },
   "changelog": {
     "title": "Changelog",

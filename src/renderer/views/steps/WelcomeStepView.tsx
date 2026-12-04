@@ -95,17 +95,19 @@ export default function WelcomeStepView({ onNext }: StepProps) {
         <StepFooter
           left={
             sectorsFolder && (
-              <div className="min-w-0">
-                <div className="text-xs text-zinc-500">
+              <button
+                type="button"
+                onClick={() => window.electron.sectors.openFolder()}
+                title={`${t('welcome.openSectorsFolder')}: ${sectorsFolder}`}
+                className="group min-w-0 max-w-full px-2 py-1 -mx-2 -my-1 text-left transition-colors rounded-md cursor-pointer hover:bg-white/5"
+              >
+                <div className="text-xs text-zinc-500 group-hover:text-zinc-400">
                   {t('welcome.lastSectorsFolder')}
                 </div>
-                <div
-                  className="text-sm font-medium truncate text-zinc-200"
-                  title={sectorsFolder}
-                >
+                <div className="text-sm font-medium truncate text-zinc-200 underline-offset-2 group-hover:text-white group-hover:underline">
                   {sectorsFolder}
                 </div>
-              </div>
+              </button>
             )
           }
         >

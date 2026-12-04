@@ -66,6 +66,13 @@ ipcMain.handle('config:load', loadConfig);
 ipcMain.handle('config:save', saveConfig);
 ipcMain.handle('airac:scan', scanInstalledAiracs);
 
+ipcMain.handle('sectors:openFolder', async () => {
+  const folder = readConfig().sectorsFolder;
+  if (!folder || !fs.existsSync(folder)) return false;
+  const error = await shell.openPath(folder);
+  return error === '';
+});
+
 function isRunningAsAdmin(): boolean {
   if (process.platform !== 'win32') return true;
   try {
