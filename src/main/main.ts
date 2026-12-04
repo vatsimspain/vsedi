@@ -10,7 +10,7 @@
  */
 import path from 'path';
 import fs from 'fs';
-import { execSync, spawn } from 'child_process';
+import { spawn } from 'child_process';
 import {
   app,
   BrowserWindow,
@@ -24,7 +24,8 @@ import log from 'electron-log';
 import { NETWORK } from '../const/app.config';
 import MenuBuilder from './menu';
 import { setLanguage, t } from './i18n';
-import { resolveHtmlPath } from './util';
+import type { EuroscopeInfo } from '../types/install.types';
+import { execFileAsync, resolveHtmlPath } from './util';
 import {
   runInstall,
   loadConfig,
@@ -77,18 +78,16 @@ ipcMain.handle('sectors:openFolder', async () => {
   return error === '';
 });
 
-function isRunningAsAdmin(): boolean {
-  if (process.platform !== 'win32') return true;
-  try {
-    // `net session` only succeeds from an elevated process
-    execSync('net session', { stdio: 'ignore', windowsHide: true });
-    return true;
-  } catch {
-    return false;
-  }
-}
+// `net session` only succeeds from an elevated process
+const isRunningAsAdmin: Promise<boolean> =
+  process.platform !== 'win32'
+    ? Promise.resolve(true)
+    : execFileAsync('net', ['session'], { windowsHide: true }).then(
+        () => true,
+        () => false,
+      );
 
-ipcMain.handle('app:isAdmin', () => isRunningAsAdmin());
+ipcMain.handle('app:isAdmin', () => isRunningAsAdmin);
 
 ipcMain.on('app:setLanguage', (_event, language: unknown) => {
   setLanguage(language);
@@ -108,46 +107,40 @@ const EUROSCOPE_FALLBACK = path.join(
   'EuroScope.exe',
 );
 
-function findEuroscopeInfo(): {
-  exePath: string | null;
-  version: string | null;
-} {
-  const saved = readConfig().euroscopePath;
-  const exePath = saved && fs.existsSync(saved) ? saved : null;
-  if (!exePath) return { exePath: null, version: null };
+const EUROSCOPE_UNINSTALL_KEYS = [
+  'HKLM\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\{311B700B-A574-47EE-ACE0-D8F0C14F25D4}',
+  'HKLM\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\EuroScope_is1',
+  'HKCU\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\EuroScope_is1',
+];
 
-  let version: string | null = null;
-  for (const key of [
-    'HKLM\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\{311B700B-A574-47EE-ACE0-D8F0C14F25D4}',
-    'HKLM\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\EuroScope_is1',
-    'HKCU\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\EuroScope_is1',
-  ]) {
-    try {
-      const out = execSync(`reg query "${key}" /v DisplayVersion`, {
+function findEuroscopeExePath(): string | null {
+  const saved = readConfig().euroscopePath;
+  return saved && fs.existsSync(saved) ? saved : null;
+}
+
+async function getEuroscopeVersion(): Promise<string | null> {
+  const versions = await Promise.all(
+    EUROSCOPE_UNINSTALL_KEYS.map((key) =>
+      execFileAsync('reg', ['query', key, '/v', 'DisplayVersion'], {
         encoding: 'utf8',
         timeout: 2000,
         windowsHide: true,
-      });
-      const match = out.match(/DisplayVersion\s+REG_SZ\s+(.+)/);
-      if (match) {
-        version = match[1].trim();
-        break;
-      }
-    } catch {
-      /* try next */
-    }
-  }
-
-  return { exePath, version };
+      }).then(
+        ({ stdout }) =>
+          stdout.match(/DisplayVersion\s+REG_SZ\s+(.+)/)?.[1].trim() ?? null,
+        () => null,
+      ),
+    ),
+  );
+  return versions.find((version) => version !== null) ?? null;
 }
 
-ipcMain.handle('euroscope:exists', () => {
-  return findEuroscopeInfo().exePath !== null;
-});
+ipcMain.handle('euroscope:exists', () => findEuroscopeExePath() !== null);
 
-ipcMain.handle('euroscope:getInfo', () => {
-  const { exePath, version } = findEuroscopeInfo();
-  return { installed: exePath !== null, exePath, version };
+ipcMain.handle('euroscope:getInfo', async (): Promise<EuroscopeInfo> => {
+  const exePath = findEuroscopeExePath();
+  if (!exePath) return { installed: false, exePath: null, version: null };
+  return { installed: true, exePath, version: await getEuroscopeVersion() };
 });
 
 ipcMain.handle('euroscope:installMsi', installEuroscopeMsi);
@@ -166,7 +159,7 @@ ipcMain.handle('euroscope:browse', async () => {
 });
 
 ipcMain.on('euroscope:launch', () => {
-  const exePath = findEuroscopeInfo().exePath ?? EUROSCOPE_FALLBACK;
+  const exePath = findEuroscopeExePath() ?? EUROSCOPE_FALLBACK;
   if (path.basename(exePath).toLowerCase() !== 'euroscope.exe') return;
   if (!fs.existsSync(exePath)) return;
   const child = spawn(exePath, [], { detached: true, stdio: 'ignore' });

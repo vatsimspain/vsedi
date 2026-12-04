@@ -1,4 +1,4 @@
-import { spawn, execSync } from 'child_process';
+import { spawn } from 'child_process';
 import { app, IpcMainInvokeEvent, shell } from 'electron';
 import log from 'electron-log';
 import crypto from 'crypto';
@@ -16,6 +16,7 @@ import {
 } from '../const/app.config';
 import { EXTRAS } from '../const/extras.config';
 import { t } from './i18n';
+import { execFileAsync } from './util';
 import { RATING_MAP } from '../const/ranks';
 import type {
   InstalledAiracs,
@@ -73,14 +74,14 @@ export async function openLogFolder(): Promise<OperationResult> {
 // Checks whether EuroScope.exe is currently running. Used both to fail fast
 // from runInstall() and to let the renderer warn the user before it even
 // attempts to write sector files EuroScope may have open/locked.
-export function isEuroscopeRunning(): boolean {
+export async function isEuroscopeRunning(): Promise<boolean> {
   try {
-    const out = execSync('tasklist /FI "IMAGENAME eq EuroScope.exe" /NH', {
-      encoding: 'utf8',
-      timeout: 3000,
-      windowsHide: true,
-    });
-    return /euroscope\.exe/i.test(out);
+    const { stdout } = await execFileAsync(
+      'tasklist',
+      ['/FI', 'IMAGENAME eq EuroScope.exe', '/NH'],
+      { encoding: 'utf8', timeout: 3000, windowsHide: true },
+    );
+    return /euroscope\.exe/i.test(stdout);
   } catch {
     // If tasklist itself fails for some reason, don't block the install on it.
     return false;
@@ -837,7 +838,7 @@ export async function runInstall(
   const send = (progress: InstallProgress) =>
     event.sender.send('install:progress', progress);
 
-  if (isEuroscopeRunning()) {
+  if (await isEuroscopeRunning()) {
     const msg = t('euroscope_running');
     installLog.warn(msg);
     return { success: false, error: msg };
