@@ -167,7 +167,40 @@ ipcMain.on('euroscope:launch', () => {
   child.unref();
 });
 
-ipcMain.handle('http:getText', async (_event, url: string) => {
+// The renderer only needs VATSIM Spain's GitHub releases, so don't let it
+// make the main process fetch anything else. Redirects (to GitHub's CDN) are
+// followed inside get() and aren't affected.
+const ALLOWED_TEXT_SOURCES = [
+  { host: 'api.github.com', pathPrefix: '/repos/vatsimspain/' },
+  { host: 'github.com', pathPrefix: '/vatsimspain/' },
+];
+
+function isAllowedTextUrl(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return false;
+  }
+  return (
+    url.protocol === 'https:' &&
+    !url.username &&
+    !url.password &&
+    !url.port &&
+    ALLOWED_TEXT_SOURCES.some(
+      ({ host, pathPrefix }) =>
+        url.hostname === host &&
+        url.pathname.toLowerCase().startsWith(pathPrefix),
+    )
+  );
+}
+
+ipcMain.handle('http:getText', async (_event, url: unknown) => {
+  if (!isAllowedTextUrl(url)) {
+    log.warn(`Blocked http:getText request to a non-allowed URL: ${url}`);
+    throw new Error('URL no permitida.');
+  }
   const buf = await get(url);
   return buf.toString('utf-8');
 });
