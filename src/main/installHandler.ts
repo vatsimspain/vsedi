@@ -8,6 +8,7 @@ import https from 'https';
 import os from 'os';
 import path from 'path';
 import {
+  EUROSCOPE_VERSIONS,
   FIRS,
   NETWORK,
   RELEASE,
@@ -706,12 +707,17 @@ async function createHoppieFiles(
 
 export async function installEuroscopeMsi(
   event: IpcMainInvokeEvent,
-  url: string,
+  url: unknown,
 ): Promise<{ success: boolean; error?: string }> {
+  const version = EUROSCOPE_VERSIONS.find((v) => v.url === url);
+  if (!version) {
+    installLog.warn(`Blocked EuroScope install from a non-allowed URL: ${url}`);
+    return { success: false, error: 'URL de instalación no permitida.' };
+  }
   const tmpPath = path.join(os.tmpdir(), `vsedi-euroscope-${Date.now()}.msi`);
-  installLog.info('Starting EuroScope installation...');
+  installLog.info(`Starting EuroScope ${version.version} installation...`);
   try {
-    await downloadWithProgress(url, tmpPath, (pct) => {
+    await downloadWithProgress(version.url, tmpPath, (pct) => {
       event.sender.send('euroscope:install:progress', {
         stage: 'downloading',
         percent: pct,

@@ -29,9 +29,9 @@ export const EUROSCOPE_VERSIONS = [
   },
   {
     id: 'latest',
-    version: '3.2.13',
+    version: '3.2.14',
     descriptionKey: 'euroscope.version_latest',
-    url: 'https://euroscope.hu/install/EuroScopeSetup.3.2.13.msi',
+    url: 'https://euroscope.hu/install/EuroScopeSetup.3.2.14.msi',
     recommended: false,
   },
 ];
