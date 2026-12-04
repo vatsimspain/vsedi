@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import EuroscopeLogo from '../../../../assets/logo/euroscope.png';
 import { ArrowRightIcon } from '../../icons/ArrowRight.icon';
 import type { StepProps } from '../../models/wizard.types';
+import { EUROSCOPE_VERSIONS } from '../../../const/app.config';
 import { CloseIcon } from '../../icons/Close.icon';
 import { FolderIcon } from '../../icons/Folder.icon';
 import ConfirmModal from '../../components/ConfirmModal.component';
@@ -17,23 +18,6 @@ import {
   StepLayout,
   Surface,
 } from '../../components/ui';
-
-const VERSIONS = [
-  {
-    id: 'recommended',
-    version: '3.2.3.2',
-    descriptionKey: 'euroscope.version_recommended',
-    url: 'https://euroscope.hu/install/EuroScopeSetup.3.2.3.2.msi',
-    recommended: true,
-  },
-  {
-    id: 'latest',
-    version: '3.2.13',
-    descriptionKey: 'euroscope.version_latest',
-    url: 'https://euroscope.hu/install/EuroScopeSetup.3.2.13.msi',
-    recommended: false,
-  },
-];
 
 type Phase =
   | 'loading'
@@ -53,14 +37,16 @@ export default function EuroscopeStepView({ onNext, onBack }: StepProps) {
   const [downloadPercent, setDownloadPercent] = useState(0);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [selectedVersionId, setSelectedVersionId] = useState<string>(
-    () => VERSIONS.find((v) => v.recommended)?.id ?? VERSIONS[0].id,
+    () =>
+      EUROSCOPE_VERSIONS.find((v) => v.recommended)?.id ??
+      EUROSCOPE_VERSIONS[0].id,
   );
   // Version waiting for user confirmation (non-recommended versions).
   const [pendingVersionId, setPendingVersionId] = useState<string | null>(null);
 
   const handleSelectVersion = (id: string) => {
     if (id === selectedVersionId) return;
-    const v = VERSIONS.find((ver) => ver.id === id);
+    const v = EUROSCOPE_VERSIONS.find((ver) => ver.id === id);
     if (v && !v.recommended) {
       setPendingVersionId(id);
     } else {
@@ -141,7 +127,9 @@ export default function EuroscopeStepView({ onNext, onBack }: StepProps) {
     }
   };
 
-  const selectedVersion = VERSIONS.find((v) => v.id === selectedVersionId);
+  const selectedVersion = EUROSCOPE_VERSIONS.find(
+    (v) => v.id === selectedVersionId,
+  );
   const canSkip =
     phase === 'ask' ||
     phase === 'install' ||
@@ -268,7 +256,7 @@ export default function EuroscopeStepView({ onNext, onBack }: StepProps) {
             {t('euroscope.install_select_version')}
           </p>
           <div role="radiogroup" className="flex flex-col gap-2">
-            {VERSIONS.map((v) => (
+            {EUROSCOPE_VERSIONS.map((v) => (
               <SelectableCard
                 key={v.id}
                 indicator="radio"
@@ -297,7 +285,7 @@ export default function EuroscopeStepView({ onNext, onBack }: StepProps) {
         <ConfirmModal
           title={t('euroscope.latest_warning_title')}
           message={t('euroscope.latest_warning_message', {
-            recommended: VERSIONS.find((v) => v.recommended)?.version,
+            recommended: EUROSCOPE_VERSIONS.find((v) => v.recommended)?.version,
           })}
           confirmLabel={t('euroscope.latest_warning_confirm')}
           cancelLabel={t('euroscope.latest_warning_cancel')}

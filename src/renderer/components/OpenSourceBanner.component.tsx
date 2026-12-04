@@ -1,22 +1,23 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { CONTACT, LINKS, STORAGE_KEYS } from '../../const/app.config';
 import { GitHubIcon } from '../icons/GitHub.icon';
 import { CloseIcon } from '../icons/Close.icon';
 
-const STORAGE_KEY = 'vsedi_opensource_dismissed_version';
-const APP_VERSION: string =
-  require('../../../package.json').version || 'Local';
+const APP_VERSION: string = require('../../../package.json').version || 'Local';
 
 export default function OpenSourceBanner() {
   const { t } = useTranslation();
   const [dismissed, setDismissed] = useState(
-    () => localStorage.getItem(STORAGE_KEY) === APP_VERSION,
+    () =>
+      localStorage.getItem(STORAGE_KEYS.openSourceDismissedVersion) ===
+      APP_VERSION,
   );
 
   if (dismissed) return null;
 
   const handleDismiss = () => {
-    localStorage.setItem(STORAGE_KEY, APP_VERSION);
+    localStorage.setItem(STORAGE_KEYS.openSourceDismissedVersion, APP_VERSION);
     localStorage.removeItem('vsedi_opensource_dismissed');
     setDismissed(true);
   };
@@ -27,7 +28,7 @@ export default function OpenSourceBanner() {
       <p className="flex-1 leading-relaxed text-zinc-300">
         {t('opensource.text_pre')}{' '}
         <a
-          href="https://github.com/vatsimspain/vsedi"
+          href={LINKS.githubRepo}
           target="_blank"
           rel="noopener noreferrer"
           className="text-white underline hover:text-zinc-300"
@@ -36,10 +37,10 @@ export default function OpenSourceBanner() {
         </a>
         {t('opensource.text_mid')}{' '}
         <a
-          href="mailto:operaciones@vatsimspain.es"
+          href={`mailto:${CONTACT.operations}`}
           className="text-white underline hover:text-zinc-300"
         >
-          operaciones@vatsimspain.es
+          {CONTACT.operations}
         </a>
         .
       </p>

@@ -1,8 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import FlagEN from '../../../assets/lang/en.png';
 import FlagES from '../../../assets/lang/es.png';
-
-const STORAGE_KEY = 'vsedi_language';
+import { STORAGE_KEYS } from '../../const/app.config';
 
 export default function LanguageToggle() {
   const { i18n } = useTranslation();
@@ -11,7 +10,7 @@ export default function LanguageToggle() {
   const toggle = () => {
     const next = isEN ? 'es' : 'en';
     i18n.changeLanguage(next);
-    localStorage.setItem(STORAGE_KEY, next);
+    localStorage.setItem(STORAGE_KEYS.language, next);
   };
 
   return (

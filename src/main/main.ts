@@ -21,6 +21,7 @@ import {
 } from 'electron';
 import { autoUpdater } from 'electron-updater';
 import log from 'electron-log';
+import { NETWORK } from '../const/app.config';
 import MenuBuilder from './menu';
 import { resolveHtmlPath } from './util';
 import {
@@ -170,11 +171,6 @@ ipcMain.on('euroscope:launch', () => {
 // The renderer only needs VATSIM Spain's GitHub releases, so don't let it
 // make the main process fetch anything else. Redirects (to GitHub's CDN) are
 // followed inside get() and aren't affected.
-const ALLOWED_TEXT_SOURCES = [
-  { host: 'api.github.com', pathPrefix: '/repos/vatsimspain/' },
-  { host: 'github.com', pathPrefix: '/vatsimspain/' },
-];
-
 function isAllowedTextUrl(value: unknown): value is string {
   if (typeof value !== 'string') return false;
   let url: URL;
@@ -188,7 +184,7 @@ function isAllowedTextUrl(value: unknown): value is string {
     !url.username &&
     !url.password &&
     !url.port &&
-    ALLOWED_TEXT_SOURCES.some(
+    NETWORK.allowedTextSources.some(
       ({ host, pathPrefix }) =>
         url.hostname === host &&
         url.pathname.toLowerCase().startsWith(pathPrefix),

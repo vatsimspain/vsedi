@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import StatusCard from '../../components/StatusCard/StatusCard.component';
 import type { StepProps } from '../../models/wizard.types';
+import { FIRS, RELEASE } from '../../../const/app.config';
 import { ArrowRightIcon } from '../../icons/ArrowRight.icon';
 import {
   Button,
@@ -11,9 +12,6 @@ import {
   StepLayout,
   Surface,
 } from '../../components/ui';
-
-const GITHUB_API =
-  'https://api.github.com/repos/vatsimspain/Operaciones/releases/tags/vsedi';
 
 type AiracEntry = { fir: string; date: string };
 type InstalledEntry = { date: string; cycle: string };
@@ -34,8 +32,6 @@ function latestEntry(
     undefined,
   );
 }
-
-const FIR_PLACEHOLDERS = ['GCCC', 'LECB', 'LECM'];
 
 export default function WelcomeStepView({ onNext }: StepProps) {
   const { t } = useTranslation();
@@ -64,14 +60,15 @@ export default function WelcomeStepView({ onNext }: StepProps) {
   useEffect(() => {
     (async () => {
       try {
-        const raw = await window.electron.http.getText(GITHUB_API);
+        const raw = await window.electron.http.getText(RELEASE.apiUrl);
         const release = JSON.parse(raw) as {
           assets: { name: string; browser_download_url: string }[];
         };
         const airacAsset = release.assets.find(
-          (a) => a.name === 'airacData.txt',
+          (a) => a.name === RELEASE.assets.airacData,
         );
-        if (!airacAsset) throw new Error('airacData.txt not found');
+        if (!airacAsset)
+          throw new Error(`${RELEASE.assets.airacData} not found`);
         const text = await window.electron.http.getText(
           airacAsset.browser_download_url,
         );
@@ -122,7 +119,7 @@ export default function WelcomeStepView({ onNext }: StepProps) {
         <SectionLabel>{t('welcome.airacByFir')}</SectionLabel>
         <div className="grid grid-cols-3 gap-3">
           {githubAiracs === null && !airacError
-            ? FIR_PLACEHOLDERS.map((fir) => (
+            ? FIRS.map((fir) => (
                 <Surface
                   key={fir}
                   className="flex items-center gap-3 animate-pulse"
@@ -135,7 +132,7 @@ export default function WelcomeStepView({ onNext }: StepProps) {
                 </Surface>
               ))
             : airacError
-              ? FIR_PLACEHOLDERS.map((fir) => {
+              ? FIRS.map((fir) => {
                   const entries = installedAiracs[fir];
                   const latest = latestEntry(entries);
                   return (

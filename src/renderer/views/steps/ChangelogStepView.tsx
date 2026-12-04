@@ -4,15 +4,13 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { ArrowRightIcon } from '../../icons/ArrowRight.icon';
 import type { StepProps } from '../../models/wizard.types';
+import { RELEASE } from '../../../const/app.config';
 import {
   Button,
   SectionLabel,
   StepFooter,
   StepLayout,
 } from '../../components/ui';
-
-const GITHUB_API =
-  'https://api.github.com/repos/vatsimspain/Operaciones/releases/tags/vsedi';
 
 const MD_COMPONENTS = {
   h1: ({ children }: { children: React.ReactNode }) => (
@@ -83,13 +81,13 @@ export default function ChangelogStepView({ onNext, onBack }: StepProps) {
   useEffect(() => {
     (async () => {
       try {
-        const raw = await window.electron.http.getText(GITHUB_API);
+        const raw = await window.electron.http.getText(RELEASE.apiUrl);
         const release = JSON.parse(raw) as {
           assets: { name: string; browser_download_url: string }[];
         };
 
         const vsediAsset = release.assets.find(
-          (a) => a.name.toLowerCase() === 'vsedichangelog.md',
+          (a) => a.name.toLowerCase() === RELEASE.assets.vsediChangelog,
         );
         if (vsediAsset) {
           const md = await window.electron.http.getText(
@@ -101,7 +99,7 @@ export default function ChangelogStepView({ onNext, onBack }: StepProps) {
         }
 
         const opAsset = release.assets.find(
-          (a) => a.name.toLowerCase() === 'releasenotes.md',
+          (a) => a.name.toLowerCase() === RELEASE.assets.sectorsChangelog,
         );
         if (opAsset) {
           const md = await window.electron.http.getText(

@@ -7,6 +7,12 @@ import http from 'http';
 import https from 'https';
 import os from 'os';
 import path from 'path';
+import {
+  FIRS,
+  NETWORK,
+  RELEASE,
+  STALE_SECTOR_FILES,
+} from '../const/app.config';
 import { EXTRAS } from '../const/extras.config';
 import { RATING_MAP } from '../const/ranks';
 import type {
@@ -16,14 +22,8 @@ import type {
   SavedConfig,
 } from './types/install.types';
 
-const GITHUB_API =
-  'https://api.github.com/repos/vatsimspain/Operaciones/releases/tags/vsedi';
-
-const REQUEST_TIMEOUT_MS = 30000;
-const DOWNLOAD_IDLE_TIMEOUT_MS = 60000;
-
 // Hidden BETA channel: same release as the public one, just an extra asset
-// ("beta_install.zip.enc") sitting alongside data_install.zip/data_update.zip,
+// (RELEASE.assets.beta) sitting alongside the install/update packages,
 // encrypted with AES-256-GCM (see scripts/encrypt-beta-package.js). The
 // password typed into the hidden "Modo BETA" field is never stored
 // anywhere — it's only ever used to attempt a decrypt, which fails cleanly
@@ -131,7 +131,7 @@ export function get(url: string): Promise<Buffer> {
     const mod = url.startsWith('https') ? https : http;
     const req = mod.get(
       url,
-      { headers: { 'User-Agent': 'vsedi-installer' } },
+      { headers: { 'User-Agent': NETWORK.userAgent } },
       (res) => {
         if (
           res.statusCode &&
@@ -155,7 +155,7 @@ export function get(url: string): Promise<Buffer> {
         res.on('error', reject);
       },
     );
-    req.setTimeout(REQUEST_TIMEOUT_MS, () => {
+    req.setTimeout(NETWORK.requestTimeoutMs, () => {
       req.destroy(
         new Error(
           'La petición tardó demasiado en responder. Comprueba tu conexión a internet.',
@@ -171,11 +171,11 @@ export function get(url: string): Promise<Buffer> {
 // a channel that has nothing to install.
 export async function isBetaChannelAvailable(): Promise<boolean> {
   try {
-    const raw = await get(GITHUB_API);
+    const raw = await get(RELEASE.apiUrl);
     const release = JSON.parse(raw.toString()) as {
       assets: { name: string }[];
     };
-    return release.assets.some((a) => a.name === 'beta_install.zip.enc');
+    return release.assets.some((a) => a.name === RELEASE.assets.beta);
   } catch {
     return false;
   }
@@ -195,11 +195,11 @@ export function downloadWithProgress(
     };
     const armIdleTimer = (onTimeout: () => void): void => {
       clearIdleTimer();
-      idleTimer = setTimeout(onTimeout, DOWNLOAD_IDLE_TIMEOUT_MS);
+      idleTimer = setTimeout(onTimeout, NETWORK.downloadIdleTimeoutMs);
     };
     const req = mod.get(
       url,
-      { headers: { 'User-Agent': 'vsedi-installer' } },
+      { headers: { 'User-Agent': NETWORK.userAgent } },
       (res) => {
         if (
           res.statusCode &&
@@ -529,9 +529,11 @@ function formatBackupTimestamp(date: Date): string {
   );
 }
 
-const STALE_PRF_NAMES = new Set(['lecb.prf', 'lecm.prf', 'gccc.prf']);
-const STALE_FILE_PREFIXES = ['lexx', 'lecm', 'lecb', 'gccc'];
-const STALE_FILE_EXTENSIONS = new Set(['.sct', '.ese', '.rwy']);
+const STALE_PRF_NAMES = new Set(FIRS.map((fir) => `${fir.toLowerCase()}.prf`));
+const STALE_FILE_PREFIXES = [...FIRS, ...STALE_SECTOR_FILES.extraPrefixes].map(
+  (prefix) => prefix.toLowerCase(),
+);
+const STALE_FILE_EXTENSIONS = new Set(STALE_SECTOR_FILES.extensions);
 
 function isStaleSectorFile(fileName: string): boolean {
   const lower = fileName.toLowerCase();
@@ -554,8 +556,8 @@ function findStaleSectorFiles(dir: string): string[] {
 
 // Zips the whole sectors folder into "VSEDI_Backup_<timestamp>.zip" inside that
 // same folder, then deletes the stale per-sector files left over by previous
-// installs (.prf for LECB/LECM/GCCC, and .sct/.ese/.rwy starting with
-// LEXX/LECM/LECB/GCCC) so the new release doesn't end up next to outdated ones.
+// installs (see FIRS and STALE_SECTOR_FILES in app.config.ts) so the new
+// release doesn't end up next to outdated ones.
 async function backupAndCleanSectorsFolder(folder: string): Promise<void> {
   const zipName = `VSEDI_Backup_${formatBackupTimestamp(new Date())}.zip`;
   const destZip = path.join(folder, zipName);
@@ -686,14 +688,12 @@ async function patchPrfFiles(
   }
 }
 
-const HOPPIE_SECTORS = ['LECM', 'LECB', 'GCCC'];
-
 async function createHoppieFiles(
   folder: string,
   hoppieCode: string,
 ): Promise<void> {
   if (!hoppieCode) return;
-  for (const sector of HOPPIE_SECTORS) {
+  for (const sector of FIRS) {
     const dir = path.join(folder, sector, 'Plugins', 'TopSky');
     await mkdirSafe(dir);
     await writeFileSafe(
@@ -847,16 +847,16 @@ export async function runInstall(
     // 1. Fetch release metadata
     send({ stage: 'fetching', percent: 0 });
     installLog.info(`Fetching ${isBeta ? 'BETA ' : ''}release from GitHub...`);
-    const raw = await get(GITHUB_API);
+    const raw = await get(RELEASE.apiUrl);
     const release = JSON.parse(raw.toString()) as {
       assets: { name: string; browser_download_url: string }[];
     };
 
     const assetName = isBeta
-      ? 'beta_install.zip.enc'
+      ? RELEASE.assets.beta
       : overwriteSettings
-        ? 'data_install.zip'
-        : 'data_update.zip';
+        ? RELEASE.assets.install
+        : RELEASE.assets.update;
     const asset = release.assets.find((a) => a.name === assetName);
     if (!asset)
       throw new Error(`No se encontró el asset "${assetName}" en el release.`);
