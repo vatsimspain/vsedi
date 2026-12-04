@@ -7,6 +7,7 @@ import { EUROSCOPE_VERSIONS } from '../../../const/app.config';
 import { CloseIcon } from '../../icons/Close.icon';
 import { FolderIcon } from '../../icons/Folder.icon';
 import ConfirmModal from '../../components/ConfirmModal.component';
+import OpenLogFolderButton from '../../components/OpenLogFolderButton.component';
 import {
   Alert,
   Badge,
@@ -297,7 +298,11 @@ export default function EuroscopeStepView({ onNext, onBack }: StepProps) {
         />
       )}
 
-      {phase === 'error' && <Alert tone="danger">{errorMsg}</Alert>}
+      {phase === 'error' && (
+        <Alert tone="danger" action={<OpenLogFolderButton />}>
+          {errorMsg}
+        </Alert>
+      )}
 
       {isWorking && (
         <Surface className="flex flex-col gap-3">

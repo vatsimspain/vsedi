@@ -14,6 +14,7 @@ import EuroscopeLogo from '../../../../assets/logo/euroscope.png';
 import { TickIcon } from '../../icons/TickIcon.icon';
 import { CloseIcon } from '../../icons/Close.icon';
 import { RefreshIcon } from '../../icons/Refresh.icon';
+import OpenLogFolderButton from '../../components/OpenLogFolderButton.component';
 import {
   Alert,
   Button,
@@ -204,7 +205,9 @@ export default function ProgressStepView({
       }
     >
       {hasError ? (
-        <Alert tone="danger">{error}</Alert>
+        <Alert tone="danger" action={<OpenLogFolderButton />}>
+          {error}
+        </Alert>
       ) : euroscopeBlocked ? (
         <Surface className="flex flex-col items-center gap-5 px-6 text-center py-9">
           <div className="relative flex items-center justify-center w-20 h-20">
@@ -282,6 +285,7 @@ export default function ProgressStepView({
                       ? 'active'
                       : 'pending';
 
+              // Fonts install silently; only real installers open a window.
               const opensWindow =
                 extra.source !== 'font' && extra.source !== 'font-local';
 

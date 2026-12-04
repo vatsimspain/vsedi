@@ -36,6 +36,7 @@ import {
   installEuroscopeMsi,
   isEuroscopeRunning,
   cleanupStaleTempFiles,
+  openLogFolder,
 } from './installHandler';
 
 class AppUpdater {
@@ -88,6 +89,8 @@ const isRunningAsAdmin: Promise<boolean> =
       );
 
 ipcMain.handle('app:isAdmin', () => isRunningAsAdmin);
+
+ipcMain.handle('app:openLogFolder', () => openLogFolder());
 
 ipcMain.on('app:setLanguage', (_event, language: unknown) => {
   setLanguage(language);

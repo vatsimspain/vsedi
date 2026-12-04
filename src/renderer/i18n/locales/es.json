@@ -8,6 +8,9 @@
     "install": "Instalación",
     "final": "Finalizar"
   },
+  "common": {
+    "open_log_folder": "Abrir carpeta de logs"
+  },
   "nav": {
     "back": "Atrás",
     "continue": "Continuar",

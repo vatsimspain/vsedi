@@ -46,6 +46,8 @@ const electronHandler = {
     setLanguage: (language: string) =>
       ipcRenderer.send('app:setLanguage', language),
     isAdmin: (): Promise<boolean> => ipcRenderer.invoke('app:isAdmin'),
+    openLogFolder: (): Promise<OperationResult> =>
+      ipcRenderer.invoke('app:openLogFolder'),
   },
   update: {
     onAvailable: (func: (info: unknown) => void) =>
