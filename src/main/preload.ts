@@ -1,10 +1,9 @@
 // Disable no-unused-vars, broken for spread args
 /* eslint no-unused-vars: off */
-import { app, contextBridge, ipcRenderer, IpcRendererEvent } from 'electron';
+import { contextBridge, ipcRenderer, IpcRendererEvent } from 'electron';
 import type { InstallPayload } from '../renderer/models/install.types';
 
 export type Channels =
-  | 'ipc-example'
   | 'install:progress'
   | 'euroscope:install:progress'
   | 'ultra:secret'
@@ -12,9 +11,6 @@ export type Channels =
 
 const electronHandler = {
   ipcRenderer: {
-    sendMessage(channel: Channels, ...args: unknown[]) {
-      ipcRenderer.send(channel, ...args);
-    },
     on(channel: Channels, func: (...args: unknown[]) => void) {
       const subscription = (_event: IpcRendererEvent, ...args: unknown[]) =>
         func(...args);
@@ -23,9 +19,6 @@ const electronHandler = {
       return () => {
         ipcRenderer.removeListener(channel, subscription);
       };
-    },
-    once(channel: Channels, func: (...args: unknown[]) => void) {
-      ipcRenderer.once(channel, (_event, ...args) => func(...args));
     },
   },
   dialog: {
@@ -97,7 +90,6 @@ const electronHandler = {
     openFolder: (): Promise<boolean> =>
       ipcRenderer.invoke('sectors:openFolder'),
   },
-  getVersion: () => app.getVersion(),
   ultraSecret: {
     onChange: (func: (enabled: boolean) => void) =>
       ipcRenderer.on('ultra:secret', (_event, enabled) =>

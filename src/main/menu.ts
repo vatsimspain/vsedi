@@ -366,36 +366,6 @@ export default class MenuBuilder {
               shell.openExternal('https://vatsimspain.es');
             },
           },
-          // {
-          //   label: 'Discord',
-          //   click() {
-          //     shell.openExternal('https://dashboard.vatsimspain.es');
-          //   },
-          // },
-          // {
-          //   label: 'Instagram',
-          //   click() {
-          //     shell.openExternal('https://www.instagram.com/vatsimspain/');
-          //   },
-          // },
-          // {
-          //   label: 'YouTube',
-          //   click() {
-          //     shell.openExternal('https://www.youtube.com/@vatsimspain');
-          //   },
-          // },
-          // {
-          //   label: 'X (Twitter)',
-          //   click() {
-          //     shell.openExternal('https://x.com/vatsimSpain');
-          //   },
-          // },
-          // {
-          //   label: 'TikTok',
-          //   click() {
-          //     shell.openExternal('https://www.tiktok.com/@vatsimspain');
-          //   },
-          // },
           { type: 'separator' },
           {
             label: 'Contacto',
