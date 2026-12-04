@@ -2,6 +2,10 @@ import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import StatusCard from '../../components/StatusCard/StatusCard.component';
 import type { StepProps } from '../../models/wizard.types';
+import type {
+  InstalledAirac,
+  InstalledAiracs,
+} from '../../../types/install.types';
 import { FIRS, RELEASE } from '../../../const/app.config';
 import { ArrowRightIcon } from '../../icons/ArrowRight.icon';
 import {
@@ -14,8 +18,6 @@ import {
 } from '../../components/ui';
 
 type AiracEntry = { fir: string; date: string };
-type InstalledEntry = { date: string; cycle: string };
-type InstalledMap = Record<string, InstalledEntry[]>;
 
 function parseEntry(line: string): AiracEntry | null {
   const match = line.match(/^([^-]+)-AIRAC_(\d{8})$/);
@@ -24,9 +26,9 @@ function parseEntry(line: string): AiracEntry | null {
 }
 
 function latestEntry(
-  entries: InstalledEntry[] | undefined,
-): InstalledEntry | undefined {
-  return entries?.reduce<InstalledEntry | undefined>(
+  entries: InstalledAirac[] | undefined,
+): InstalledAirac | undefined {
+  return entries?.reduce<InstalledAirac | undefined>(
     (best, entry) =>
       best === undefined || entry.date > best.date ? entry : best,
     undefined,
@@ -37,15 +39,14 @@ export default function WelcomeStepView({ onNext }: StepProps) {
   const { t } = useTranslation();
   const [githubAiracs, setGithubAiracs] = useState<AiracEntry[] | null>(null);
   const [airacError, setAiracError] = useState(false);
-  const [installedAiracs, setInstalledAiracs] = useState<InstalledMap>({});
+  const [installedAiracs, setInstalledAiracs] = useState<InstalledAiracs>({});
   const [sectorsFolder, setSectorsFolder] = useState<string | null>(null);
   const [name, setName] = useState<string | null>(null);
 
   useEffect(() => {
     window.electron.config
       .load()
-      .then(async (cfg) => {
-        const c = cfg as { sectorsFolder?: string; name?: string };
+      .then(async (c) => {
         setName(c.name ?? null);
         const folder = c.sectorsFolder ?? null;
         setSectorsFolder(folder);

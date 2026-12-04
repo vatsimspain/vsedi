@@ -1,4 +1,5 @@
 import type React from 'react';
+import type { FontSize } from '../../const/fontSize';
 
 export interface WizardFormData {
   cid: string;
@@ -6,7 +7,7 @@ export interface WizardFormData {
   name: string;
   hoppieCode: string;
   rank: string;
-  fontSize: 'small' | 'medium' | 'large';
+  fontSize: FontSize;
   sectorsFolder: string;
   overwriteSettings: boolean;
   backupAndCleanSectors: boolean;

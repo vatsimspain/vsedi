@@ -3,3 +3,5 @@ export const FONT_SIZES = [
   { value: 'medium', label: 'Media' },
   { value: 'large', label: 'Grande' },
 ] as const;
+
+export type FontSize = (typeof FONT_SIZES)[number]['value'];

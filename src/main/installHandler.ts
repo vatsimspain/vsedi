@@ -18,11 +18,13 @@ import { EXTRAS } from '../const/extras.config';
 import { t } from './i18n';
 import { RATING_MAP } from '../const/ranks';
 import type {
+  InstalledAiracs,
   InstallPayload,
   InstallProgress,
-  InstallResult,
+  OperationResult,
   SavedConfig,
-} from './types/install.types';
+} from '../types/install.types';
+import type { FontSize } from '../const/fontSize';
 
 // Hidden BETA channel: same release as the public one, just an extra asset
 // (RELEASE.assets.beta) sitting alongside the install/update packages,
@@ -52,10 +54,7 @@ installLog.transports.file.fileName = 'vsedi-log.log';
 // Reset on every app launch so the file only ever holds the current session.
 installLog.transports.file.getFile().clear();
 
-export async function openLogFolder(): Promise<{
-  success: boolean;
-  error?: string;
-}> {
+export async function openLogFolder(): Promise<OperationResult> {
   try {
     const logPath = installLog.transports.file.getFile().path;
     if (fs.existsSync(logPath)) {
@@ -573,7 +572,7 @@ async function backupAndCleanSectorsFolder(folder: string): Promise<void> {
   }
 }
 
-const FONT_SIZE_VALUES: Record<'small' | 'medium' | 'large', string> = {
+const FONT_SIZE_VALUES: Record<FontSize, string> = {
   small: '3.0',
   medium: '3.5',
   large: '4.0',
@@ -601,7 +600,7 @@ function findSymbologyFiles(dir: string): string[] {
 
 async function patchSymbologyFontSize(
   folder: string,
-  fontSize: 'small' | 'medium' | 'large',
+  fontSize: FontSize,
 ): Promise<void> {
   const sizeValue = FONT_SIZE_VALUES[fontSize];
   if (!sizeValue) return;
@@ -696,7 +695,7 @@ async function createHoppieFiles(
 export async function installEuroscopeMsi(
   event: IpcMainInvokeEvent,
   url: unknown,
-): Promise<{ success: boolean; error?: string }> {
+): Promise<OperationResult> {
   const version = EUROSCOPE_VERSIONS.find((v) => v.url === url);
   if (!version) {
     installLog.warn(`Blocked EuroScope install from a non-allowed URL: ${url}`);
@@ -741,12 +740,7 @@ export async function installEuroscopeMsi(
   }
 }
 
-type AiracFileEntry = { date: string; cycle: string };
-
-function scanAiracsInDir(
-  dir: string,
-  result: Record<string, AiracFileEntry[]>,
-): void {
+function scanAiracsInDir(dir: string, result: InstalledAiracs): void {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
@@ -771,8 +765,8 @@ function scanAiracsInDir(
 export function scanInstalledAiracs(
   _event: IpcMainInvokeEvent,
   sectorsFolder: string,
-): Record<string, AiracFileEntry[]> {
-  const result: Record<string, AiracFileEntry[]> = {};
+): InstalledAiracs {
+  const result: InstalledAiracs = {};
   try {
     if (sectorsFolder && fs.existsSync(sectorsFolder))
       scanAiracsInDir(sectorsFolder, result);
@@ -785,7 +779,7 @@ export function scanInstalledAiracs(
 export async function runInstall(
   event: IpcMainInvokeEvent,
   payload: InstallPayload,
-): Promise<InstallResult> {
+): Promise<OperationResult> {
   const {
     overwriteSettings,
     backupAndCleanSectors,

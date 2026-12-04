@@ -27,8 +27,7 @@ export function useWizardController(steps: WizardStep[]) {
   useEffect(() => {
     window.electron.config
       .load()
-      .then((saved) => {
-        const s = saved as Partial<WizardFormData>;
+      .then((s) => {
         setFormDataState((prev) => ({
           ...prev,
           ...(s.cid != null && { cid: s.cid }),
@@ -54,9 +53,7 @@ export function useWizardController(steps: WizardStep[]) {
       const next = Math.min(s + 1, steps.length - 1);
       // Save form data when leaving the config step (index 3)
       if (s === 3) {
-        window.electron.config
-          .save(formData as unknown as Record<string, unknown>)
-          .catch(() => {});
+        window.electron.config.save(formData).catch(() => {});
       }
       return next;
     });
