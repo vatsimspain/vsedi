@@ -415,19 +415,47 @@ async function mkdirSafe(dir: string): Promise<void> {
   }
 }
 
-// Opens a downloaded .ttf with its default handler (Windows' own font
-// preview dialog), so the user installs it via the "Instalar" button. This
-// hands the actual copy+registry work to Windows itself instead of a
-// hand-rolled PowerShell Copy-Item, which was unreliable: Windows' font
-// cache service briefly locks a font file right after it's registered, so a
-// silent reinstall/update could silently no-op.
-// Uses Start-Process -Wait (instead of shell.openPath) so this blocks until
-// the user closes that window, keeping multiple font extras sequential
-// instead of popping every preview window open at once.
-async function installFont(fontPath: string): Promise<void> {
-  installLog.info(`Opening font installer for "${path.basename(fontPath)}"...`);
-  const cmd = `Start-Process -FilePath '${fontPath.replace(/'/g, "''")}' -Wait`;
-  await runPowerShell(cmd);
+// Silent per-user font install, see assets/scripts/install-font.ps1.
+async function installFont(fontPath: string, baseName: string): Promise<void> {
+  const safeBaseName = baseName.replace(/[^a-z0-9_-]/gi, '_');
+  installLog.info(`Installing font "${safeBaseName}" silently...`);
+  const output = await new Promise<string>((resolve, reject) => {
+    const ps = spawn(
+      'powershell',
+      [
+        '-NoProfile',
+        '-NonInteractive',
+        '-ExecutionPolicy',
+        'Bypass',
+        '-File',
+        path.join(getAssetsPath(), 'scripts', 'install-font.ps1'),
+        '-FontPath',
+        fontPath,
+        '-BaseName',
+        safeBaseName,
+      ],
+      { windowsHide: true },
+    );
+    let out = '';
+    ps.stdout.on('data', (d: Buffer) => {
+      out += d.toString();
+    });
+    ps.stderr.on('data', (d: Buffer) => {
+      out += d.toString();
+    });
+    ps.on('error', reject);
+    ps.on('close', (code) => {
+      if (code === 0) resolve(out.trim());
+      else
+        reject(
+          new Error(out.trim() || `Font install exited with code ${code}`),
+        );
+    });
+  });
+  output
+    .split(/\r?\n/)
+    .filter(Boolean)
+    .forEach((line) => installLog.info(`[font ${safeBaseName}] ${line}`));
 }
 
 function runSilentInstaller(exePath: string, args: string[]): Promise<void> {
@@ -962,7 +990,10 @@ export async function runInstall(
               () => {},
             );
             try {
-              await installFont(fontTmp);
+              await installFont(
+                fontTmp,
+                path.parse(extraConfig.assetName).name,
+              );
             } finally {
               try {
                 fs.unlinkSync(fontTmp);
@@ -973,6 +1004,7 @@ export async function runInstall(
           } else if (extraConfig.source === 'font-local') {
             await installFont(
               path.join(getAssetsPath(), extraConfig.assetPath),
+              path.parse(extraConfig.assetPath).name,
             );
           } else if (extraConfig.source === 'local') {
             await runSilentInstaller(

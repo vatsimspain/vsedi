@@ -282,13 +282,16 @@ export default function ProgressStepView({
                       ? 'active'
                       : 'pending';
 
+              const opensWindow =
+                extra.source !== 'font' && extra.source !== 'font-local';
+
               return (
                 <TaskRow
                   key={extra.id}
                   state={state}
                   label={t(`extras_config.${extra.id}_name`)}
                   note={
-                    state === 'active' ? (
+                    state === 'active' && opensWindow ? (
                       <span className="text-amber-300/90">
                         {t('progress.extra_installer_open')}
                       </span>
