@@ -464,6 +464,50 @@ function runSilentInstaller(exePath: string, args: string[]): Promise<void> {
   });
 }
 
+const TEMP_FILE_PREFIX = 'vsedi-';
+const TEMP_FILE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+
+function getSystemTempDir(): string {
+  return path.join(process.env.SystemRoot || 'C:\\Windows', 'Temp');
+}
+
+export async function cleanupStaleTempFiles(): Promise<void> {
+  const cutoff = Date.now() - TEMP_FILE_MAX_AGE_MS;
+  const dirs = Array.from(new Set([os.tmpdir(), getSystemTempDir()]));
+  const removed = await Promise.all(
+    dirs.map(async (dir) => {
+      let names: string[];
+      try {
+        names = await fs.promises.readdir(dir);
+      } catch {
+        return [];
+      }
+      const results = await Promise.all(
+        names
+          .filter((name) => name.startsWith(TEMP_FILE_PREFIX))
+          .map(async (name) => {
+            const entry = path.join(dir, name);
+            try {
+              const stat = await fs.promises.lstat(entry);
+              if (stat.isSymbolicLink() || stat.mtimeMs > cutoff) return null;
+              await fs.promises.rm(entry, { recursive: true, force: true });
+              return entry;
+            } catch {
+              return null;
+            }
+          }),
+      );
+      return results.filter((entry): entry is string => entry !== null);
+    }),
+  );
+  const all = removed.flat();
+  if (all.length > 0) {
+    installLog.info(
+      `Removed ${all.length} stale temp item(s): ${all.join(', ')}`,
+    );
+  }
+}
+
 export async function extractZip(
   zipPath: string,
   destPath: string,
@@ -472,11 +516,9 @@ export async function extractZip(
   // under the user profile) so its path never contains accented/non-ASCII
   // username characters — Windows PowerShell 5.1 (.NET Framework) can fail to
   // resolve such paths for cmdlets like Remove-Item on some machines.
-  const systemTempDir = path.join(
-    process.env.SystemRoot || 'C:\\Windows',
-    'Temp',
+  const tmpDir = fs.mkdtempSync(
+    path.join(getSystemTempDir(), TEMP_FILE_PREFIX),
   );
-  const tmpDir = fs.mkdtempSync(path.join(systemTempDir, 'vsedi-'));
   const cmd = [
     `$tmp = '${tmpDir.replace(/'/g, "''")}'`,
     `$dest = '${destPath.replace(/'/g, "''")}'`,
