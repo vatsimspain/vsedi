@@ -1,14 +1,31 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { useInstallation } from '../../hooks/useInstallation.hook';
 import type { StepProps } from '../../models/wizard.types';
 import { EXTRAS } from '../../../const/extras.config';
 import EuroscopeLogo from '../../../../assets/logo/euroscope.png';
 import { TickIcon } from '../../icons/TickIcon.icon';
-import { CheckMarkIcon } from '../../icons/CheckMark.icon';
 import { CloseIcon } from '../../icons/Close.icon';
-import { ArrowRightIcon } from '../../icons/ArrowRight.icon';
 import { RefreshIcon } from '../../icons/Refresh.icon';
+import {
+  Alert,
+  Button,
+  cx,
+  ProgressBar,
+  Spinner,
+  StatusIcon,
+  type StatusState,
+  StepFooter,
+  StepLayout,
+  Surface,
+} from '../../components/ui';
 
 type TaskStage = 'fetching' | 'downloading' | 'backup' | 'extracting';
 type Task = { stage: TaskStage };
@@ -151,35 +168,45 @@ export default function ProgressStepView({
       ? tasks.length
       : Math.max(stageIndex, 0);
 
-  return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <h2 className="text-xl font-semibold font-akira text-slate-100">
-          {done
-            ? t('progress.title_ready')
-            : hasError
-              ? t('progress.title_error')
-              : euroscopeBlocked
-                ? t('progress.euroscope_running_title')
-                : t('progress.title_progress')}
-        </h2>
-        <p className="mt-1 text-sm text-slate-400">
-          {done
-            ? t('progress.subtitle_ready')
-            : hasError
-              ? t('progress.subtitle_error')
-              : euroscopeBlocked
-                ? t('progress.euroscope_running_message')
-                : t('progress.subtitle_progress')}
-        </p>
-      </div>
+  const showFooter = done || hasError || euroscopeBlocked;
 
+  return (
+    <StepLayout
+      title={
+        done
+          ? t('progress.title_ready')
+          : hasError
+            ? t('progress.title_error')
+            : euroscopeBlocked
+              ? t('progress.euroscope_running_title')
+              : t('progress.title_progress')
+      }
+      subtitle={
+        done
+          ? t('progress.subtitle_ready')
+          : hasError
+            ? t('progress.subtitle_error')
+            : euroscopeBlocked
+              ? t('progress.euroscope_running_message')
+              : t('progress.subtitle_progress')
+      }
+      footer={
+        showFooter && (
+          <StepFooter onBack={onBack}>
+            {done && (
+              <Button variant="primary" onClick={onNext}>
+                {t('nav.finish')}
+                <TickIcon />
+              </Button>
+            )}
+          </StepFooter>
+        )
+      }
+    >
       {hasError ? (
-        <div className="px-4 py-3 text-sm text-red-400 border rounded-lg border-red-800/60 bg-red-950/30">
-          {error}
-        </div>
+        <Alert tone="danger">{error}</Alert>
       ) : euroscopeBlocked ? (
-        <div className="flex flex-col items-center gap-5 px-6 py-9 text-center rounded-2xl bg-zinc-800/40">
+        <Surface className="flex flex-col items-center gap-5 px-6 text-center py-9">
           <div className="relative flex items-center justify-center w-20 h-20">
             <span className="absolute inset-0 rounded-full bg-zinc-500/10 blur-xl animate-pulse" />
             <img
@@ -187,45 +214,36 @@ export default function ProgressStepView({
               alt="EuroScope"
               className="relative w-14 h-14 opacity-90 drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]"
             />
-            <span className="absolute -bottom-1 -right-1 flex items-center justify-center w-6 h-6 rounded-full bg-zinc-700 shadow-md shadow-black/50">
-              <CloseIcon className="w-3 h-3 text-zinc-300" />
+            <span className="absolute flex items-center justify-center w-6 h-6 rounded-full shadow-md -bottom-1 -right-1 bg-zinc-700 shadow-black/50 text-zinc-300">
+              <CloseIcon className="!size-3" />
             </span>
           </div>
 
-          <div className="flex items-center gap-2 text-xs text-slate-500">
-            <div className="flex-shrink-0 w-3.5 h-3.5 border-2 rounded-full border-slate-700 border-t-zinc-300 animate-spin" />
+          <div className="flex items-center gap-2 text-xs text-zinc-400">
+            <Spinner size="sm" />
             {t('progress.euroscope_running_waiting')}
           </div>
 
-          <button
-            type="button"
-            onClick={checkEuroscopeAndInstall}
-            className="flex items-center gap-2 px-5 py-2.5 bg-zinc-700 hover:bg-zinc-600 active:bg-zinc-800 text-white text-sm font-medium rounded-lg transition-colors"
-          >
-            <RefreshIcon className="w-4 h-4" />
+          <Button variant="secondary" onClick={checkEuroscopeAndInstall}>
+            <RefreshIcon />
             {t('progress.euroscope_running_retry')}
-          </button>
-        </div>
+          </Button>
+        </Surface>
       ) : (
-        <>
+        <Surface className="flex flex-col gap-5 px-5 py-5">
           <div>
-            <div className="h-1.5 bg-zinc-700 rounded-full overflow-hidden">
-              <div
-                className="h-full bg-zinc-300 rounded-full transition-[width] duration-150"
-                style={{ width: `${totalProgress}%` }}
-              />
-            </div>
-            <div className="flex justify-between mt-2">
-              <span className="text-xs text-slate-500">
+            <div className="flex items-baseline justify-between mb-2">
+              <span className="text-xs text-zinc-400">
                 {t('progress.progress_label')}
               </span>
-              <span className="text-xs font-medium text-slate-400 tabular-nums">
+              <span className="text-sm font-medium tabular-nums text-zinc-100">
                 {Math.round(totalProgress)}%
               </span>
             </div>
+            <ProgressBar value={totalProgress} />
           </div>
 
-          <ul className="flex flex-col gap-2.5">
+          <ul className="flex flex-col gap-3">
             {tasks.map((task, i) => {
               const isComplete = i < baseCompletedCount;
               const isActive =
@@ -233,150 +251,95 @@ export default function ProgressStepView({
                 i === baseCompletedCount &&
                 status !== 'done' &&
                 status !== 'extras';
-              const isPending = !isComplete && !isActive;
+              const state: StatusState = isComplete
+                ? 'done'
+                : isActive
+                  ? 'active'
+                  : 'pending';
 
               return (
-                <li
+                <TaskRow
                   key={task.stage}
-                  className={[
-                    'flex items-center gap-3 text-sm transition-opacity duration-300',
-                    isPending ? 'opacity-30' : 'opacity-100',
-                  ].join(' ')}
-                >
-                  <TaskIcon isComplete={isComplete} isActive={isActive} />
-                  <span
-                    className={
-                      isComplete
-                        ? 'text-emerald-400'
-                        : isActive
-                          ? 'text-slate-200'
-                          : 'text-slate-500'
-                    }
-                  >
-                    {t(`progress.task_${task.stage}`)}
-                    {isActive &&
-                      task.stage === 'downloading' &&
-                      progress > 0 && (
-                        <span className="ml-2 text-slate-500 tabular-nums">
-                          {progress}%
-                        </span>
-                      )}
-                  </span>
-                </li>
+                  state={state}
+                  label={t(`progress.task_${task.stage}`)}
+                  suffix={
+                    isActive && task.stage === 'downloading' && progress > 0
+                      ? `${progress}%`
+                      : undefined
+                  }
+                />
               );
             })}
 
             {selectedExtras.map((extra) => {
               const extraStatus = extrasProgress[extra.id];
-              const isComplete = extraStatus === 'done';
-              const isError = extraStatus === 'error';
-              const isActive = extraStatus === 'running';
-              const isPending =
-                !extraStatus && status === 'extras'
-                  ? false
-                  : !isComplete && !isActive && !isError;
-              const needsUserInteraction = isActive;
+              const state: StatusState =
+                extraStatus === 'done'
+                  ? 'done'
+                  : extraStatus === 'error'
+                    ? 'error'
+                    : extraStatus === 'running'
+                      ? 'active'
+                      : 'pending';
 
               return (
-                <li
+                <TaskRow
                   key={extra.id}
-                  className={[
-                    'flex items-start gap-3 text-sm transition-opacity duration-300',
-                    isPending ? 'opacity-30' : 'opacity-100',
-                  ].join(' ')}
-                >
-                  <span className="flex items-center justify-center flex-shrink-0 w-5 h-5 mt-0.5">
-                    {isComplete ? (
-                      <span className="flex items-center justify-center w-5 h-5 border rounded-full bg-emerald-900/60 border-emerald-600/50">
-                        <CheckMarkIcon className="text-emerald-400" />
-                      </span>
-                    ) : isError ? (
-                      <span className="flex items-center justify-center w-5 h-5 border rounded-full bg-red-900/60 border-red-600/50">
-                        <CloseIcon className="w-2.5 h-2.5 text-red-400" />
-                      </span>
-                    ) : isActive ? (
-                      <div className="w-4 h-4 border-2 rounded-full border-slate-600 border-t-zinc-300 animate-spin" />
-                    ) : (
-                      <span className="block w-2 h-2 mx-auto rounded-full bg-zinc-500" />
-                    )}
-                  </span>
-
-                  <div>
-                    <span
-                      className={
-                        isComplete
-                          ? 'text-emerald-400'
-                          : isError
-                            ? 'text-red-400'
-                            : isActive
-                              ? 'text-slate-200'
-                              : 'text-slate-500'
-                      }
-                    >
-                      {t(`extras_config.${extra.id}_name`)}
-                    </span>
-                    {needsUserInteraction && (
-                      <p className="mt-0.5 text-xs text-amber-400/80">
+                  state={state}
+                  label={t(`extras_config.${extra.id}_name`)}
+                  note={
+                    state === 'active' ? (
+                      <span className="text-amber-300/90">
                         {t('progress.extra_installer_open')}
-                      </p>
-                    )}
-                    {isError && (
-                      <p className="mt-0.5 text-xs text-red-400/70">
+                      </span>
+                    ) : state === 'error' ? (
+                      <span className="text-red-300/80">
                         {t('progress.extra_install_failed')}
-                      </p>
-                    )}
-                  </div>
-                </li>
+                      </span>
+                    ) : undefined
+                  }
+                />
               );
             })}
           </ul>
-        </>
+        </Surface>
       )}
-
-      {(done || hasError || euroscopeBlocked) && (
-        <div className="flex items-center justify-between pt-1">
-          <button
-            type="button"
-            onClick={onBack}
-            className="flex items-center gap-2 px-5 py-2.5 bg-zinc-800 hover:bg-zinc-700 active:bg-zinc-900 text-white text-sm font-medium rounded-lg transition-colors"
-          >
-            <ArrowRightIcon className="w-4 h-4 rotate-180" />
-            {t('nav.back')}
-          </button>
-          {done && (
-            <button
-              type="button"
-              onClick={onNext}
-              className="flex items-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white text-sm font-medium rounded-lg transition-colors"
-            >
-              {t('nav.finish')}
-              <TickIcon />
-            </button>
-          )}
-        </div>
-      )}
-    </div>
+    </StepLayout>
   );
 }
 
-function TaskIcon({
-  isComplete,
-  isActive,
+const TASK_TEXT: Record<StatusState, string> = {
+  done: 'text-zinc-300',
+  active: 'text-zinc-100 font-medium',
+  error: 'text-red-300',
+  pending: 'text-zinc-500',
+};
+
+function TaskRow({
+  state,
+  label,
+  suffix,
+  note,
 }: {
-  isComplete: boolean;
-  isActive: boolean;
+  state: StatusState;
+  label: ReactNode;
+  suffix?: string;
+  note?: ReactNode;
 }) {
   return (
-    <span className="flex items-center justify-center flex-shrink-0 w-5 h-5">
-      {isComplete ? (
-        <span className="flex items-center justify-center w-5 h-5 border rounded-full bg-emerald-900/60 border-emerald-600/50">
-          <CheckMarkIcon className="text-emerald-400" />
+    <li className="flex items-start gap-3 text-sm">
+      <StatusIcon state={state} />
+      <div className="min-w-0 pt-px">
+        <span className={cx('transition-colors', TASK_TEXT[state])}>
+          {label}
+          {suffix && (
+            <span className="ml-2 font-normal text-zinc-500 tabular-nums">
+              {suffix}
+            </span>
+          )}
         </span>
-      ) : isActive ? (
-        <div className="w-4 h-4 border-2 rounded-full border-slate-600 border-t-zinc-300 animate-spin" />
-      ) : (
-        <span className="block w-2 h-2 mx-auto rounded-full bg-zinc-500" />
-      )}
-    </span>
+        {note && <p className="mt-0.5 text-xs">{note}</p>}
+      </div>
+    </li>
   );
 }

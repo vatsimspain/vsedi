@@ -35,14 +35,15 @@ export default function UpdateBanner() {
 
   const bgColor =
     state === 'downloaded'
-      ? 'bg-green-600'
+      ? 'bg-emerald-600'
       : state === 'error'
         ? 'bg-red-600'
-        : 'bg-blue-600';
+        : 'bg-sky-600';
 
   return (
     <div
-      className={`fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-4 py-2 text-white text-sm shadow-lg ${bgColor}`}
+      role="status"
+      className={`fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-4 py-2 text-white text-xs shadow-lg ${bgColor}`}
     >
       <span>
         {state === 'available' &&
@@ -60,7 +61,7 @@ export default function UpdateBanner() {
         <button
           type="button"
           onClick={() => window.electron.update.install()}
-          className="ml-4 px-3 py-1 bg-white text-green-700 font-semibold rounded hover:bg-green-50 transition-colors"
+          className="px-3 py-1 ml-4 font-semibold transition-colors bg-white rounded-md text-emerald-700 hover:bg-emerald-50"
         >
           {t('update.restart')}
         </button>

@@ -3,6 +3,14 @@ import { useTranslation } from 'react-i18next';
 import StatusCard from '../../components/StatusCard/StatusCard.component';
 import type { StepProps } from '../../models/wizard.types';
 import { ArrowRightIcon } from '../../icons/ArrowRight.icon';
+import {
+  Button,
+  Dot,
+  SectionLabel,
+  StepFooter,
+  StepLayout,
+  Surface,
+} from '../../components/ui';
 
 const GITHUB_API =
   'https://api.github.com/repos/vatsimspain/Operaciones/releases/tags/vsedi';
@@ -60,9 +68,13 @@ export default function WelcomeStepView({ onNext }: StepProps) {
         const release = JSON.parse(raw) as {
           assets: { name: string; browser_download_url: string }[];
         };
-        const airacAsset = release.assets.find((a) => a.name === 'airacData.txt');
+        const airacAsset = release.assets.find(
+          (a) => a.name === 'airacData.txt',
+        );
         if (!airacAsset) throw new Error('airacData.txt not found');
-        const text = await window.electron.http.getText(airacAsset.browser_download_url);
+        const text = await window.electron.http.getText(
+          airacAsset.browser_download_url,
+        );
         const entries = text
           .split(/\r?\n/)
           .filter(Boolean)
@@ -76,32 +88,49 @@ export default function WelcomeStepView({ onNext }: StepProps) {
   }, []);
 
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold leading-tight text-white font-akira">
-          {name ? t('welcome.titleWithName', { name }) : t('welcome.title')}
-        </h1>
-        <p className="mt-1 text-sm leading-relaxed text-slate-400">
-          {t('welcome.subtitle')}
-        </p>
-      </div>
-      <div>
-        <p className="mb-2 text-xs font-medium tracking-wider uppercase text-slate-500">
-          {t('welcome.airacByFir')}
-        </p>
+    <StepLayout
+      title={name ? t('welcome.titleWithName', { name }) : t('welcome.title')}
+      subtitle={t('welcome.subtitle')}
+      footer={
+        <StepFooter
+          left={
+            sectorsFolder && (
+              <div className="min-w-0">
+                <div className="text-xs text-zinc-500">
+                  {t('welcome.lastSectorsFolder')}
+                </div>
+                <div
+                  className="text-sm font-medium truncate text-zinc-200"
+                  title={sectorsFolder}
+                >
+                  {sectorsFolder}
+                </div>
+              </div>
+            )
+          }
+        >
+          <Button variant="primary" onClick={onNext}>
+            {t('nav.start')}
+            <ArrowRightIcon />
+          </Button>
+        </StepFooter>
+      }
+    >
+      <section>
+        <SectionLabel>{t('welcome.airacByFir')}</SectionLabel>
         <div className="grid grid-cols-3 gap-3">
           {githubAiracs === null && !airacError
             ? FIR_PLACEHOLDERS.map((fir) => (
-                <div
+                <Surface
                   key={fir}
-                  className="flex items-center gap-3 bg-zinc-800/60 rounded-xl px-4 py-3.5 border border-slate-700/40 animate-pulse"
+                  className="flex items-center gap-3 animate-pulse"
                 >
-                  <span className="flex-shrink-0 w-2 h-2 rounded-full bg-slate-600" />
+                  <Dot />
                   <div className="min-w-0">
-                    <div className="text-xs text-slate-500">{fir}</div>
-                    <div className="h-3.5 w-16 bg-slate-700 rounded mt-1.5" />
+                    <div className="text-xs text-zinc-500">{fir}</div>
+                    <div className="h-3.5 w-16 bg-zinc-700 rounded mt-1.5" />
                   </div>
-                </div>
+                </Surface>
               ))
             : airacError
               ? FIR_PLACEHOLDERS.map((fir) => {
@@ -111,7 +140,9 @@ export default function WelcomeStepView({ onNext }: StepProps) {
                     <StatusCard
                       key={fir}
                       label={fir}
-                      value={latest ? `AIRAC ${latest.cycle}` : t('welcome.noData')}
+                      value={
+                        latest ? `AIRAC ${latest.cycle}` : t('welcome.noData')
+                      }
                       status={latest ? 'warn' : 'error'}
                     />
                   );
@@ -136,32 +167,7 @@ export default function WelcomeStepView({ onNext }: StepProps) {
                   );
                 })}
         </div>
-      </div>
-
-      <div className="flex justify-between gap-2 pt-1">
-        {sectorsFolder && (
-          <div>
-            <div className="text-xs text-slate-500">
-              {t('welcome.lastSectorsFolder')}
-            </div>
-            <div
-              className="text-slate-200 text-sm font-medium mt-0.5 truncate"
-              title={sectorsFolder}
-            >
-              {sectorsFolder}
-            </div>
-          </div>
-        )}
-
-        <button
-          type="button"
-          onClick={onNext}
-          className="flex items-center gap-2 px-5 py-2.5 bg-zinc-700 hover:bg-zinc-600 active:bg-zinc-800 text-white text-sm font-medium rounded-lg transition-colors"
-        >
-          {t('nav.start')}
-          <ArrowRightIcon />
-        </button>
-      </div>
-    </div>
+      </section>
+    </StepLayout>
   );
 }

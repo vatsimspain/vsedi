@@ -64,20 +64,20 @@ export default function WizardView({ steps, currentStep, stepProps }: Props) {
       <div className="absolute inset-0 bg-black/70" />
       <div className="relative flex flex-col flex-1 overflow-hidden">
         <AdminBanner />
-        <div className="flex items-center justify-between flex-shrink-0 px-8 py-5 box-shadow-lg shadow-black/30">
+        <div className="flex items-center justify-between flex-shrink-0 gap-6 px-8 py-5">
           <img
             src={
               ultraSecret ? WhiteLogoAlt : betaMode ? WhiteLogoBeta : WhiteLogo
             }
             alt="VSEDI Logo"
-            className="w-32"
+            className="w-32 shrink-0"
           />
           <StepIndicator steps={steps} current={currentStep} />
           <LanguageToggle />
         </div>
 
         <div
-          className="flex-1 px-8 overflow-y-auto py-7 animate-fade-in"
+          className="flex flex-col flex-1 px-8 pt-4 pb-6 overflow-y-auto animate-fade-in"
           key={currentStep}
         >
           <StepComponent
@@ -88,8 +88,8 @@ export default function WizardView({ steps, currentStep, stepProps }: Props) {
         </div>
       </div>
 
-      <div className="relative flex items-center justify-between flex-shrink-0 w-full p-2 text-xs ">
-        <div className="flex items-center gap-2 ">
+      <div className="relative flex items-center justify-between flex-shrink-0 w-full px-4 py-2 text-xs bg-black/30">
+        <div className="flex items-center gap-2 opacity-80">
           <a
             href="https://github.com/vatsimspain/vsedi"
             target="_blank"
@@ -168,27 +168,27 @@ export default function WizardView({ steps, currentStep, stepProps }: Props) {
             />
           </a>
         </div>
-        <p className="absolute -translate-x-1/2 left-1/2 text-slate-50">
+        <p className="absolute -translate-x-1/2 left-1/2 text-zinc-400">
           ©{' '}
           <a
             href="https://vatsimspain.es"
             target="_blank"
             rel="noopener noreferrer"
-            className="underline"
+            className="underline text-zinc-200 hover:text-white"
           >
             VATSIM Spain 2026
           </a>{' '}
           - {t('footer.made_with')}
         </p>
-        <div className="flex flex-row items-end gap-1">
+        <div className="flex flex-row items-center gap-2">
           <a
             href="mailto:operaciones@vatsimspain.es"
-            className="text-white underline"
+            className="underline text-zinc-200 hover:text-white"
           >
             operaciones@vatsimspain.es
           </a>
-          <p className="text-white">|</p>
-          <p className="text-xs text-slate-400">v{version}</p>
+          <span className="text-zinc-600">|</span>
+          <span className="text-zinc-500 tabular-nums">v{version}</span>
         </div>
       </div>
     </div>

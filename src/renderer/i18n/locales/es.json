@@ -52,6 +52,7 @@
     "install_recommended_badge": "Recomendada",
     "install_button": "Instalar v{{version}}",
     "downloading": "Descargando... {{percent}}%",
+    "downloading_label": "Descargando EuroScope...",
     "installing": "Instalando EuroScope...",
     "install_prompt": "El instalador de EuroScope se ha abierto. Completa la instalación y ciérralo para continuar.",
     "version_recommended": "Versión recomendada por VATSIM Spain",
@@ -66,6 +67,9 @@
   "config": {
     "title": "Datos de configuración",
     "subtitle": "Introduce tus credenciales y preferencias de VATSIM.",
+    "section_account": "Cuenta y preferencias",
+    "section_install": "Instalación",
+    "folder_required": "Selecciona una carpeta de sectores para continuar",
     "cid": "CID de VATSIM",
     "cid_placeholder": "Ej. 1234567",
     "password": "Contraseña",

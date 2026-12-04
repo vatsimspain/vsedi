@@ -52,6 +52,7 @@
     "install_recommended_badge": "Recommended",
     "install_button": "Install v{{version}}",
     "downloading": "Downloading... {{percent}}%",
+    "downloading_label": "Downloading EuroScope...",
     "installing": "Installing EuroScope...",
     "install_prompt": "The EuroScope installer has opened. Complete the installation and close it to continue.",
     "version_recommended": "Recommended version by VATSIM Spain",
@@ -66,6 +67,9 @@
   "config": {
     "title": "Configuration data",
     "subtitle": "Enter your VATSIM credentials and preferences.",
+    "section_account": "Account and preferences",
+    "section_install": "Installation",
+    "folder_required": "Select a sectors folder to continue",
     "cid": "VATSIM CID",
     "cid_placeholder": "e.g. 1234567",
     "password": "Password",

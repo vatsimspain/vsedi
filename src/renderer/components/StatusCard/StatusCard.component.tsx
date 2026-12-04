@@ -1,3 +1,7 @@
+import { Dot, Surface } from '../ui';
+
+const TONE = { ok: 'success', warn: 'warning', error: 'danger' } as const;
+
 export default function StatusCard({
   label,
   value,
@@ -7,20 +11,15 @@ export default function StatusCard({
   value: string;
   status?: 'ok' | 'warn' | 'error';
 }) {
-  const accent =
-    status === 'ok'
-      ? 'bg-emerald-400'
-      : status === 'warn'
-        ? 'bg-amber-400'
-        : 'bg-red-400';
-
   return (
-    <div className="flex items-stretch overflow-hidden border bg-zinc-500/60 rounded-xl border-zinc-700/40">
-      <div className={`w-2 flex-shrink-0 ${accent}`} />
-      <div className="min-w-0 px-4 py-3.5">
-        <div className="text-xs text-slate-500">{label}</div>
-        <div className="text-slate-200 text-sm font-medium mt-0.5">{value}</div>
+    <Surface className="flex items-center gap-3">
+      <Dot tone={TONE[status]} />
+      <div className="min-w-0">
+        <div className="text-xs text-zinc-500">{label}</div>
+        <div className="text-sm font-medium truncate text-zinc-100">
+          {value}
+        </div>
       </div>
-    </div>
+    </Surface>
   );
 }
