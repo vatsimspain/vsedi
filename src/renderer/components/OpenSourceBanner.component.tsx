@@ -3,18 +3,21 @@ import { useTranslation } from 'react-i18next';
 import { GitHubIcon } from '../icons/GitHub.icon';
 import { CloseIcon } from '../icons/Close.icon';
 
-const STORAGE_KEY = 'vsedi_opensource_dismissed';
+const STORAGE_KEY = 'vsedi_opensource_dismissed_version';
+const APP_VERSION: string =
+  require('../../../package.json').version || 'Local';
 
 export default function OpenSourceBanner() {
   const { t } = useTranslation();
   const [dismissed, setDismissed] = useState(
-    () => localStorage.getItem(STORAGE_KEY) === 'true',
+    () => localStorage.getItem(STORAGE_KEY) === APP_VERSION,
   );
 
   if (dismissed) return null;
 
   const handleDismiss = () => {
-    localStorage.setItem(STORAGE_KEY, 'true');
+    localStorage.setItem(STORAGE_KEY, APP_VERSION);
+    localStorage.removeItem('vsedi_opensource_dismissed');
     setDismissed(true);
   };
 
