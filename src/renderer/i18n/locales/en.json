@@ -82,7 +82,7 @@
     "font_size": "Font size",
     "sectors_folder": "EuroScope sectors folder",
     "sectors_placeholder": "Select the sectors folder...",
-   "sectors_desc": "This folder contains the EuroScope sector files. By default, it is located at C:\\Users\\[user]\\AppData\\Roaming\\EuroScope. You can use the default location or choose a different folder where you want to install the files. When starting EuroScope, you will need to open the .prf file from this folder.",
+    "sectors_desc": "This folder contains the EuroScope sector files. By default, it is located at C:\\Users\\[user]\\AppData\\Roaming\\EuroScope. You can use the default location or choose a different folder where you want to install the files. When starting EuroScope, you will need to open the .prf file from this folder.",
     "browse": "Browse",
     "update_only_label": "Update only (keep current settings)",
     "update_only_desc": "Installs the lightweight update package instead of a full install. Your current EuroScope settings will be kept, but some files won't be updated.",
@@ -178,5 +178,27 @@
     "vatis_name": "vATIS",
     "vatis_desc": "Tool for generating and broadcasting digital ATIS information on the VATSIM network.",
     "vatis_version": "Latest version"
+  },
+  "main": {
+    "euroscope_running": "EuroScope is open. Close it before installing the sectors to avoid errors or corrupted files.",
+    "invalid_sectors_folder": "The sectors folder is not valid. Select an existing folder before installing.",
+    "asset_not_found": "The file \"{{name}}\" was not found in the release.",
+    "beta_wrong_password": "Incorrect BETA password.",
+    "request_failed": "Request failed: the server returned HTTP {{status}}.",
+    "request_timeout": "The request took too long to respond. Check your internet connection.",
+    "download_failed": "Download failed: the server returned HTTP {{status}}.",
+    "download_stalled": "The download stopped due to network inactivity. Check your connection and try again.",
+    "url_not_allowed": "URL not allowed.",
+    "installer_url_not_allowed": "Installer URL not allowed.",
+    "msiexec_failed": "The EuroScope installer exited with code {{code}}.",
+    "extra_no_stable_release": "No stable version of {{name}} was found.",
+    "extra_asset_not_found": "The {{name}} installer was not found.",
+    "select_euroscope_title": "Select EuroScope.exe",
+    "select_sectors_folder_title": "Select EuroScope sectors folder",
+    "close_during_install_title": "Installation in progress",
+    "close_during_install_message": "Are you sure you want to cancel the installation?",
+    "close_during_install_detail": "If you close now, the sectors may be left incomplete and you will need to install them again.",
+    "close_during_install_keep": "Keep installing",
+    "close_during_install_close": "Close anyway"
   }
 }

@@ -1,7 +1,3 @@
-# Installs a font for the current user without the preview dialog or admin.
-# Windows locks loaded font files, so each version gets its own file name
-# (<BaseName>-<hash>.ttf) instead of overwriting the previous one.
-# Keep this file ASCII-only: PowerShell 5.1 reads it as ANSI.
 param(
   [Parameter(Mandatory)][string]$FontPath,
   [Parameter(Mandatory)][string]$BaseName
@@ -52,7 +48,6 @@ function Get-FontEntries([string]$keyPath) {
 $hash = (Get-FileHash -LiteralPath $FontPath -Algorithm SHA256).Hash
 $size = (Get-Item -LiteralPath $FontPath).Length
 
-# Skip if an identical file is already installed (per-user or system-wide).
 foreach ($entry in @(Get-FontEntries $userKey) + @(Get-FontEntries $systemKey)) {
   try {
     if (-not (Test-Path -LiteralPath $entry.File)) { continue }
@@ -64,7 +59,6 @@ foreach ($entry in @(Get-FontEntries $userKey) + @(Get-FontEntries $systemKey)) 
   } catch { }
 }
 
-# Copy under a version-specific name.
 New-Item -ItemType Directory -Force -Path $userFontsDir | Out-Null
 $extension = [IO.Path]::GetExtension($FontPath)
 $target = Join-Path $userFontsDir ($BaseName + '-' + $hash.Substring(0, 8).ToLower() + $extension)
@@ -75,7 +69,6 @@ $family = Get-FontFamily $target
 if (-not $family) { throw ('Not a valid font file: ' + $FontPath) }
 $valueName = $family + ' (TrueType)'
 
-# Unregister older versions of the same font.
 if (-not (Test-Path -LiteralPath $userKey)) { New-Item -Path $userKey -Force | Out-Null }
 foreach ($entry in @(Get-FontEntries $userKey)) {
   if ($entry.File -ieq $target) { continue }
@@ -87,7 +80,6 @@ foreach ($entry in @(Get-FontEntries $userKey)) {
   Write-Output ('replaced: ' + $entry.File)
 }
 
-# Delete old copies; locked ones are left behind.
 Get-ChildItem -LiteralPath $userFontsDir -Filter ($BaseName + '-*' + $extension) -ErrorAction SilentlyContinue |
   Where-Object { $_.FullName -ine $target } |
   ForEach-Object { Remove-Item -LiteralPath $_.FullName -Force -ErrorAction SilentlyContinue }
@@ -99,7 +91,6 @@ foreach ($entry in @(Get-FontEntries $systemKey)) {
   }
 }
 
-# Register, load into the session and notify running apps.
 New-ItemProperty -LiteralPath $userKey -Name $valueName -Value $target -PropertyType String -Force | Out-Null
 if ([VsediFonts.Native]::AddFontResourceW($target) -le 0) { throw ('Windows could not load the font: ' + $target) }
 $HWND_BROADCAST = [IntPtr]0xffff

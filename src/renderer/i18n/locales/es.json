@@ -178,5 +178,27 @@
     "vatis_name": "vATIS",
     "vatis_desc": "Herramienta para generar y emitir información ATIS digital en la red VATSIM.",
     "vatis_version": "Última versión"
+  },
+  "main": {
+    "euroscope_running": "EuroScope está abierto. Ciérralo antes de instalar los sectores para evitar errores o archivos corruptos.",
+    "invalid_sectors_folder": "La carpeta de sectores no es válida. Selecciona una carpeta existente antes de instalar.",
+    "asset_not_found": "No se encontró el archivo \"{{name}}\" en el release.",
+    "beta_wrong_password": "Contraseña BETA incorrecta.",
+    "request_failed": "Petición fallida: el servidor devolvió HTTP {{status}}.",
+    "request_timeout": "La petición tardó demasiado en responder. Comprueba tu conexión a internet.",
+    "download_failed": "Descarga fallida: el servidor devolvió HTTP {{status}}.",
+    "download_stalled": "La descarga se interrumpió por inactividad en la red. Comprueba tu conexión e inténtalo de nuevo.",
+    "url_not_allowed": "URL no permitida.",
+    "installer_url_not_allowed": "URL de instalación no permitida.",
+    "msiexec_failed": "El instalador de EuroScope terminó con el código {{code}}.",
+    "extra_no_stable_release": "No se encontró una versión estable de {{name}}.",
+    "extra_asset_not_found": "No se encontró el instalador de {{name}}.",
+    "select_euroscope_title": "Seleccionar EuroScope.exe",
+    "select_sectors_folder_title": "Seleccionar carpeta de sectores de EuroScope",
+    "close_during_install_title": "Instalación en curso",
+    "close_during_install_message": "¿Seguro que quieres cancelar la instalación?",
+    "close_during_install_detail": "Si cierras ahora, los sectores pueden quedar incompletos y tendrás que volver a instalarlos.",
+    "close_during_install_keep": "Seguir instalando",
+    "close_during_install_close": "Cerrar de todos modos"
   }
 }

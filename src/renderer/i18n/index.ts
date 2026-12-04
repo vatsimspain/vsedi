@@ -4,6 +4,10 @@ import es from './locales/es.json';
 import en from './locales/en.json';
 import { STORAGE_KEYS } from '../../const/app.config';
 
+i18n.on('languageChanged', (language) => {
+  window.electron?.app.setLanguage(language);
+});
+
 i18n.use(initReactI18next).init({
   resources: {
     es: { translation: es },

@@ -15,6 +15,7 @@ import {
   STALE_SECTOR_FILES,
 } from '../const/app.config';
 import { EXTRAS } from '../const/extras.config';
+import { t } from './i18n';
 import { RATING_MAP } from '../const/ranks';
 import type {
   InstallPayload,
@@ -145,9 +146,7 @@ export function get(url: string): Promise<Buffer> {
         if (!res.statusCode || res.statusCode < 200 || res.statusCode >= 300) {
           res.resume();
           return reject(
-            new Error(
-              `Petición fallida: servidor devolvió HTTP ${res.statusCode ?? 'desconocido'}`,
-            ),
+            new Error(t('request_failed', { status: res.statusCode ?? '?' })),
           );
         }
         const chunks: Buffer[] = [];
@@ -157,11 +156,7 @@ export function get(url: string): Promise<Buffer> {
       },
     );
     req.setTimeout(NETWORK.requestTimeoutMs, () => {
-      req.destroy(
-        new Error(
-          'La petición tardó demasiado en responder. Comprueba tu conexión a internet.',
-        ),
-      );
+      req.destroy(new Error(t('request_timeout')));
     });
     req.on('error', reject);
   });
@@ -217,9 +212,7 @@ export function downloadWithProgress(
           res.resume();
           clearIdleTimer();
           return reject(
-            new Error(
-              `Descarga fallida: servidor devolvió HTTP ${res.statusCode ?? 'desconocido'}`,
-            ),
+            new Error(t('download_failed', { status: res.statusCode ?? '?' })),
           );
         }
         const total = parseInt(res.headers['content-length'] ?? '0', 10);
@@ -237,11 +230,7 @@ export function downloadWithProgress(
           if (!errored) {
             errored = true;
             file.destroy();
-            reject(
-              new Error(
-                'La descarga se interrumpió por inactividad en la red. Comprueba tu conexión e inténtalo de nuevo.',
-              ),
-            );
+            reject(new Error(t('download_stalled')));
           }
         };
         armIdleTimer(onIdleTimeout);
@@ -416,7 +405,6 @@ async function mkdirSafe(dir: string): Promise<void> {
   }
 }
 
-// Silent per-user font install, see assets/scripts/install-font.ps1.
 async function installFont(fontPath: string, baseName: string): Promise<void> {
   const safeBaseName = baseName.replace(/[^a-z0-9_-]/gi, '_');
   installLog.info(`Installing font "${safeBaseName}" silently...`);
@@ -712,7 +700,7 @@ export async function installEuroscopeMsi(
   const version = EUROSCOPE_VERSIONS.find((v) => v.url === url);
   if (!version) {
     installLog.warn(`Blocked EuroScope install from a non-allowed URL: ${url}`);
-    return { success: false, error: 'URL de instalación no permitida.' };
+    return { success: false, error: t('installer_url_not_allowed') };
   }
   const tmpPath = path.join(os.tmpdir(), `vsedi-euroscope-${Date.now()}.msi`);
   installLog.info(`Starting EuroScope ${version.version} installation...`);
@@ -733,7 +721,7 @@ export async function installEuroscopeMsi(
         // 0=success, 1602=user cancelled, 3010=success+reboot required
         if (code === 0 || code === 1602 || code === 3010 || code === null)
           resolve();
-        else reject(new Error(`msiexec salió con código ${code}`));
+        else reject(new Error(t('msiexec_failed', { code: String(code) })));
       });
       proc.on('error', reject);
     });
@@ -814,8 +802,7 @@ export async function runInstall(
     event.sender.send('install:progress', progress);
 
   if (isEuroscopeRunning()) {
-    const msg =
-      'EuroScope está abierto. Ciérralo antes de instalar los sectores para evitar errores o archivos corruptos.';
+    const msg = t('euroscope_running');
     installLog.warn(msg);
     return { success: false, error: msg };
   }
@@ -830,8 +817,7 @@ export async function runInstall(
     destIsDirectory = false;
   }
   if (!destIsDirectory) {
-    const msg =
-      'La carpeta de sectores no es válida. Selecciona una carpeta existente antes de instalar.';
+    const msg = t('invalid_sectors_folder');
     installLog.warn(msg);
     return { success: false, error: msg };
   }
@@ -864,8 +850,7 @@ export async function runInstall(
         ? RELEASE.assets.install
         : RELEASE.assets.update;
     const asset = release.assets.find((a) => a.name === assetName);
-    if (!asset)
-      throw new Error(`No se encontró el asset "${assetName}" en el release.`);
+    if (!asset) throw new Error(t('asset_not_found', { name: assetName }));
 
     // 2. Download (BETA assets land in a .enc temp file first, then get
     // decrypted into the same tmpPath the normal channel downloads straight
@@ -890,7 +875,7 @@ export async function runInstall(
           betaPassword as string,
         );
       } catch {
-        throw new Error('Contraseña BETA incorrecta.');
+        throw new Error(t('beta_wrong_password'));
       } finally {
         try {
           fs.unlinkSync(downloadDest);
@@ -984,7 +969,7 @@ export async function runInstall(
             );
             if (!fontAsset)
               throw new Error(
-                `No se encontró el asset "${extraConfig.assetName}" en el release.`,
+                t('asset_not_found', { name: extraConfig.assetName }),
               );
             const fontTmp = path.join(
               os.tmpdir(),
@@ -1043,7 +1028,7 @@ export async function runInstall(
                 );
                 if (!stable)
                   throw new Error(
-                    `No se encontró versión estable para ${extraConfig.name}`,
+                    t('extra_no_stable_release', { name: extraConfig.name }),
                   );
                 installLog.info(
                   `Resolved "${extraConfig.name}" latest stable release: ${stable.tag_name}.`,
@@ -1061,7 +1046,9 @@ export async function runInstall(
                 extraConfig.assetPattern.test(a.name),
               );
               if (!extraAsset)
-                throw new Error(`Asset no encontrado para ${extraConfig.name}`);
+                throw new Error(
+                  t('extra_asset_not_found', { name: extraConfig.name }),
+                );
               downloadUrl = extraAsset.browser_download_url;
             } else {
               downloadUrl = extraConfig.downloadUrl;

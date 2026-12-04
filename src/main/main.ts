@@ -23,6 +23,7 @@ import { autoUpdater } from 'electron-updater';
 import log from 'electron-log';
 import { NETWORK } from '../const/app.config';
 import MenuBuilder from './menu';
+import { setLanguage, t } from './i18n';
 import { resolveHtmlPath } from './util';
 import {
   runInstall,
@@ -88,6 +89,10 @@ function isRunningAsAdmin(): boolean {
 
 ipcMain.handle('app:isAdmin', () => isRunningAsAdmin());
 
+ipcMain.on('app:setLanguage', (_event, language: unknown) => {
+  setLanguage(language);
+});
+
 ipcMain.on('app:close', () => {
   mainWindow?.close();
 });
@@ -151,7 +156,7 @@ ipcMain.handle('euroscope:isRunning', () => isEuroscopeRunning());
 ipcMain.handle('euroscope:browse', async () => {
   if (!mainWindow) return null;
   const result = await dialog.showOpenDialog(mainWindow, {
-    title: 'Seleccionar EuroScope.exe',
+    title: t('select_euroscope_title'),
     properties: ['openFile'],
     filters: [{ name: 'EuroScope', extensions: ['exe'] }],
     defaultPath: process.env['ProgramFiles(x86)'] ?? 'C:\\Program Files (x86)',
@@ -168,9 +173,6 @@ ipcMain.on('euroscope:launch', () => {
   child.unref();
 });
 
-// The renderer only needs VATSIM Spain's GitHub releases, so don't let it
-// make the main process fetch anything else. Redirects (to GitHub's CDN) are
-// followed inside get() and aren't affected.
 function isAllowedTextUrl(value: unknown): value is string {
   if (typeof value !== 'string') return false;
   let url: URL;
@@ -195,7 +197,7 @@ function isAllowedTextUrl(value: unknown): value is string {
 ipcMain.handle('http:getText', async (_event, url: unknown) => {
   if (!isAllowedTextUrl(url)) {
     log.warn(`Blocked http:getText request to a non-allowed URL: ${url}`);
-    throw new Error('URL no permitida.');
+    throw new Error(t('url_not_allowed'));
   }
   const buf = await get(url);
   return buf.toString('utf-8');
@@ -205,7 +207,7 @@ ipcMain.handle('dialog:openFolder', async () => {
   if (!mainWindow) return null;
   const result = await dialog.showOpenDialog(mainWindow, {
     properties: ['openDirectory'],
-    title: 'Seleccionar carpeta de sectores de Euroscope',
+    title: t('select_sectors_folder_title'),
   });
   if (result.canceled) return null;
   return result.filePaths[0] ?? null;
@@ -278,17 +280,16 @@ const createWindow = async () => {
     mainWindow = null;
   });
 
-  // The progress step blocks unloading with `beforeunload` while an install
-  // is running. Electron cancels the close silently in that case, so ask the
-  // user here instead of leaving the window unresponsive.
   mainWindow.webContents.on('will-prevent-unload', (event) => {
     const options: MessageBoxSyncOptions = {
       type: 'warning',
-      title: 'Instalación en curso',
-      message: '¿Seguro que quieres cancelar la instalación?',
-      detail:
-        'Si cierras ahora, los sectores pueden quedar incompletos y tendrás que volver a instalarlos.',
-      buttons: ['Seguir instalando', 'Cerrar de todos modos'],
+      title: t('close_during_install_title'),
+      message: t('close_during_install_message'),
+      detail: t('close_during_install_detail'),
+      buttons: [
+        t('close_during_install_keep'),
+        t('close_during_install_close'),
+      ],
       defaultId: 0,
       cancelId: 0,
       noLink: true,

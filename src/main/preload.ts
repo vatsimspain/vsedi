@@ -37,6 +37,8 @@ const electronHandler = {
   },
   app: {
     close: () => ipcRenderer.send('app:close'),
+    setLanguage: (language: string) =>
+      ipcRenderer.send('app:setLanguage', language),
     isAdmin: (): Promise<boolean> => ipcRenderer.invoke('app:isAdmin'),
   },
   update: {
