@@ -11,7 +11,14 @@
 import path from 'path';
 import fs from 'fs';
 import { execSync, spawn } from 'child_process';
-import { app, BrowserWindow, shell, ipcMain, dialog } from 'electron';
+import {
+  app,
+  BrowserWindow,
+  shell,
+  ipcMain,
+  dialog,
+  type MessageBoxSyncOptions,
+} from 'electron';
 import { autoUpdater } from 'electron-updater';
 import log from 'electron-log';
 import MenuBuilder from './menu';
@@ -240,6 +247,30 @@ const createWindow = async () => {
 
   mainWindow.on('closed', () => {
     mainWindow = null;
+  });
+
+  // The progress step blocks unloading with `beforeunload` while an install
+  // is running. Electron cancels the close silently in that case, so ask the
+  // user here instead of leaving the window unresponsive.
+  mainWindow.webContents.on('will-prevent-unload', (event) => {
+    const options: MessageBoxSyncOptions = {
+      type: 'warning',
+      title: 'Instalación en curso',
+      message: '¿Seguro que quieres cancelar la instalación?',
+      detail:
+        'Si cierras ahora, los sectores pueden quedar incompletos y tendrás que volver a instalarlos.',
+      buttons: ['Seguir instalando', 'Cerrar de todos modos'],
+      defaultId: 0,
+      cancelId: 0,
+      noLink: true,
+    };
+    const choice = mainWindow
+      ? dialog.showMessageBoxSync(mainWindow, options)
+      : dialog.showMessageBoxSync(options);
+    if (choice === 1) {
+      log.warn('User closed the app while an installation was in progress.');
+      event.preventDefault();
+    }
   });
 
   const menuBuilder = new MenuBuilder(mainWindow);
