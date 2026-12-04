@@ -92,6 +92,7 @@
     "update_warning_cancel": "Cancelar",
     "backup_label": "Backup y limpieza de sectores antiguos",
     "backup_desc": "Se hará una copia .zip de tu carpeta de Euroscope (VSEDI_Backup) y se eliminarán los .prf, .sct, .ese y .rwy antiguos de LECB, LECM, GCCC y LEXX antes de instalar, es posible que si desmarcas esta opción los sectores aparezcan como desactualizados en Euroscope.",
+    "first_install_info": "Es la primera instalación en esta carpeta, así que las opciones «Solo actualizar» y «Backup y limpieza» no están disponibles.",
     "beta_password_label": "Contraseña BETA testing",
     "beta_password_placeholder": "Contraseña que te han compartido"
   },

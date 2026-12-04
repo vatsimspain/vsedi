@@ -8,6 +8,7 @@ import { ArrowRightIcon } from '../../icons/ArrowRight.icon';
 import { FolderIcon } from '../../icons/Folder.icon';
 import type { StepProps } from '../../models/wizard.types';
 import {
+  Alert,
   Button,
   Field,
   SectionLabel,
@@ -29,10 +30,12 @@ export default function ConfigStepView({
   const { t } = useTranslation();
   const { pickSectorsFolder } = useConfigController(setFormData);
 
-  // Backup/clean only makes sense when the selected folder already has
-  // sectors in it. On a first install there's nothing to back up or clean,
-  // so hide the option and make sure it doesn't run.
-  const [hasExistingSectors, setHasExistingSectors] = useState(false);
+  // "Update only" and backup/clean only make sense when the selected folder
+  // already has sectors in it. On a first install, hide both options and
+  // force a full install without backup. null = not known yet (scanning).
+  const [hasExistingSectors, setHasExistingSectors] = useState<boolean | null>(
+    null,
+  );
 
   // Full install (data_install.zip) is the default. Checking "update only"
   // switches to data_update.zip, which skips some files, so that choice is
@@ -42,22 +45,28 @@ export default function ConfigStepView({
   useEffect(() => {
     let cancelled = false;
     const folder = formData.sectorsFolder;
-    if (!folder) {
-      setHasExistingSectors(false);
-      return undefined;
-    }
+    setHasExistingSectors(null);
+    if (!folder) return undefined;
     window.electron.airac
       .scan(folder)
       .then((scanned) => {
         if (cancelled) return;
         const found = Object.values(scanned).some((e) => e.length > 0);
         setHasExistingSectors(found);
-        if (!found && formData.backupAndCleanSectors) {
-          setFormData({ backupAndCleanSectors: false });
+        if (
+          !found &&
+          (formData.backupAndCleanSectors || !formData.overwriteSettings)
+        ) {
+          setFormData({
+            backupAndCleanSectors: false,
+            overwriteSettings: true,
+          });
         }
       })
       .catch(() => {
-        if (!cancelled) setHasExistingSectors(false);
+        if (cancelled) return;
+        setHasExistingSectors(false);
+        setFormData({ backupAndCleanSectors: false, overwriteSettings: true });
       });
     return () => {
       cancelled = true;
@@ -190,19 +199,25 @@ export default function ConfigStepView({
             </div>
           </Field>
 
-          <SelectableCard
-            indicator="checkbox"
-            selected={!formData.overwriteSettings}
-            onClick={() => {
-              if (formData.overwriteSettings) {
-                setShowUpdateWarning(true);
-              } else {
-                setFormData({ overwriteSettings: true });
-              }
-            }}
-            title={t('config.update_only_label')}
-            description={t('config.update_only_desc')}
-          />
+          {hasExistingSectors === false && (
+            <Alert tone="info">{t('config.first_install_info')}</Alert>
+          )}
+
+          {hasExistingSectors && (
+            <SelectableCard
+              indicator="checkbox"
+              selected={!formData.overwriteSettings}
+              onClick={() => {
+                if (formData.overwriteSettings) {
+                  setShowUpdateWarning(true);
+                } else {
+                  setFormData({ overwriteSettings: true });
+                }
+              }}
+              title={t('config.update_only_label')}
+              description={t('config.update_only_desc')}
+            />
+          )}
 
           {hasExistingSectors && (
             <SelectableCard

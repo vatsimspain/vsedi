@@ -92,6 +92,7 @@
     "update_warning_cancel": "Cancel",
     "backup_label": "Backup and clean old sectors",
     "backup_desc": "A .zip copy of your EuroScope folder (VSEDI_Backup) will be made and old .prf, .sct, .ese and .rwy files from LECB, LECM, GCCC and LEXX will be removed before installing, It is possible that, if you uncheck this option, the sectors will appear as outdated in Euroscope.",
+    "first_install_info": "This is the first installation in this folder, so the “Update only” and “Backup and clean” options are not available.",
     "beta_password_label": "BETA testing password",
     "beta_password_placeholder": "Password you were given"
   },
