@@ -210,7 +210,7 @@ export default class MenuBuilder {
         {
           label: 'TikTok',
           click() {
-            shell.openExternal('https://www.tiktok.com/@vatsimspain');
+            shell.openExternal('https://www.tiktok.com/@vatsimspain.es');
           },
         },
         { type: 'separator' },

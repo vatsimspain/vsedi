@@ -146,7 +146,7 @@ export default function WizardView({ steps, currentStep, stepProps }: Props) {
             />
           </a>
           <a
-            href="https://www.tiktok.com/@vatsimspain"
+            href="https://www.tiktok.com/@vatsimspain.es"
             target="_blank"
             rel="noopener noreferrer"
           >
