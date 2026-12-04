@@ -5,7 +5,7 @@ import {
   BrowserWindow,
   MenuItemConstructorOptions,
 } from 'electron';
-import { isBetaChannelAvailable, openLogFile } from './installHandler';
+import { isBetaChannelAvailable, openLogFolder } from './installHandler';
 
 // Menu id shared by both platform templates so buildMenu() can look the
 // item up once the GitHub check resolves and flip its visibility.
@@ -222,9 +222,9 @@ export default class MenuBuilder {
         },
         { type: 'separator' },
         {
-          label: 'Abrir archivo de log',
+          label: 'Abrir carpeta de logs',
           click() {
-            openLogFile();
+            openLogFolder();
           },
         },
       ],
@@ -416,9 +416,9 @@ export default class MenuBuilder {
           },
           { type: 'separator' },
           {
-            label: 'Abrir archivo de log',
+            label: 'Abrir carpeta de logs',
             click() {
-              openLogFile();
+              openLogFolder();
             },
           },
         ],

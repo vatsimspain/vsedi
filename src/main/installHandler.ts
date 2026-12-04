@@ -50,13 +50,18 @@ installLog.transports.file.fileName = 'vsedi-log.log';
 // Reset on every app launch so the file only ever holds the current session.
 installLog.transports.file.getFile().clear();
 
-export async function openLogFile(): Promise<{
+export async function openLogFolder(): Promise<{
   success: boolean;
   error?: string;
 }> {
   try {
     const logPath = installLog.transports.file.getFile().path;
-    const openError = await shell.openPath(logPath);
+    if (fs.existsSync(logPath)) {
+      // Opens the folder with the log file already selected.
+      shell.showItemInFolder(logPath);
+      return { success: true };
+    }
+    const openError = await shell.openPath(path.dirname(logPath));
     if (openError) throw new Error(openError);
     return { success: true };
   } catch (err) {
