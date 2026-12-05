@@ -693,7 +693,6 @@ async function patchPrfFiles(
   cid: string,
   password: string,
   rank: string,
-  hoppieCode: string,
 ): Promise<void> {
   // Without both credentials there's nothing meaningful to inject, so leave
   // the .prf files exactly as they shipped instead of writing empty values.
@@ -993,7 +992,7 @@ export async function runInstall(
 
     // 5. Patch .prf files with user credentials (retries elevated on EACCES/EPERM)
     installLog.info('Applying credentials to .prf files...');
-    await patchPrfFiles(destFolder, name, cid, password, rank, hoppieCode);
+    await patchPrfFiles(destFolder, name, cid, password, rank);
     installLog.info('Writing Hoppie configuration...');
     await createHoppieFiles(destFolder, hoppieCode);
     installLog.info(`Adjusting font size (${fontSize})...`);
