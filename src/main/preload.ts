@@ -48,6 +48,12 @@ const electronHandler = {
     isAdmin: (): Promise<boolean> => ipcRenderer.invoke('app:isAdmin'),
     openLogFolder: (): Promise<OperationResult> =>
       ipcRenderer.invoke('app:openLogFolder'),
+    setTaskbarProgress: (
+      value: number,
+      mode: 'normal' | 'paused' | 'error' = 'normal',
+    ) => ipcRenderer.send('app:setTaskbarProgress', value, mode),
+    installFinished: (success: boolean) =>
+      ipcRenderer.send('app:installFinished', success),
   },
   update: {
     onAvailable: (func: (info: unknown) => void) =>

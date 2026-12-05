@@ -203,6 +203,10 @@
     "close_during_install_message": "Are you sure you want to cancel the installation?",
     "close_during_install_detail": "If you close now, the sectors may be left incomplete and you will need to install them again.",
     "close_during_install_keep": "Keep installing",
-    "close_during_install_close": "Close anyway"
+    "close_during_install_close": "Close anyway",
+    "install_done_title": "Installation complete",
+    "install_done_body": "Your sectors are ready. Go back to VSEDI to finish.",
+    "install_error_title": "Installation failed",
+    "install_error_body": "Go back to VSEDI to see the error and try again."
   }
 }

@@ -163,6 +163,29 @@ export default function ProgressStepView({
     hasBackup,
   );
 
+  useEffect(() => {
+    if (done || hasError) return;
+    if (euroscopeBlocked) {
+      window.electron.app.setTaskbarProgress(1, 'paused');
+    } else if (installing) {
+      window.electron.app.setTaskbarProgress(totalProgress / 100);
+    }
+  }, [done, hasError, euroscopeBlocked, installing, totalProgress]);
+
+  const notifiedRef = useRef(false);
+  useEffect(() => {
+    if ((!done && !hasError) || notifiedRef.current) return;
+    notifiedRef.current = true;
+    window.electron.app.installFinished(done);
+  }, [done, hasError]);
+
+  useEffect(
+    () => () => {
+      if (!notifiedRef.current) window.electron.app.setTaskbarProgress(-1);
+    },
+    [],
+  );
+
   const stageIndex = tasks.findIndex((t) => t.stage === status);
   const baseCompletedCount =
     status === 'done' || status === 'extras'

@@ -17,6 +17,7 @@ import {
   shell,
   ipcMain,
   dialog,
+  Notification,
   type MessageBoxSyncOptions,
 } from 'electron';
 import { autoUpdater } from 'electron-updater';
@@ -98,6 +99,53 @@ ipcMain.on('app:setLanguage', (_event, language: unknown) => {
 
 ipcMain.on('app:close', () => {
   mainWindow?.close();
+});
+
+const TASKBAR_MODES = ['normal', 'paused', 'error'] as const;
+type TaskbarMode = (typeof TASKBAR_MODES)[number];
+let clearTaskbarOnFocus = false;
+
+ipcMain.on(
+  'app:setTaskbarProgress',
+  (_event, value: unknown, mode: unknown = 'normal') => {
+    if (!mainWindow || typeof value !== 'number' || !Number.isFinite(value)) {
+      return;
+    }
+    clearTaskbarOnFocus = false;
+    const safeMode: TaskbarMode = TASKBAR_MODES.includes(mode as TaskbarMode)
+      ? (mode as TaskbarMode)
+      : 'normal';
+    mainWindow.setProgressBar(value < 0 ? -1 : Math.min(value, 1), {
+      mode: safeMode,
+    });
+  },
+);
+
+ipcMain.on('app:installFinished', (_event, success: unknown) => {
+  if (!mainWindow) return;
+  const ok = success === true;
+
+  if (ok || mainWindow.isFocused()) {
+    mainWindow.setProgressBar(-1);
+    if (mainWindow.isFocused()) return;
+  } else {
+    mainWindow.setProgressBar(1, { mode: 'error' });
+    clearTaskbarOnFocus = true;
+  }
+
+  mainWindow.flashFrame(true);
+  if (Notification.isSupported()) {
+    const notification = new Notification({
+      title: t(ok ? 'install_done_title' : 'install_error_title'),
+      body: t(ok ? 'install_done_body' : 'install_error_body'),
+    });
+    notification.on('click', () => {
+      if (!mainWindow) return;
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      mainWindow.focus();
+    });
+    notification.show();
+  }
 });
 
 ipcMain.on('update:install', () => {
@@ -273,6 +321,15 @@ const createWindow = async () => {
     }
   });
 
+  mainWindow.on('focus', () => {
+    if (!mainWindow) return;
+    mainWindow.flashFrame(false);
+    if (clearTaskbarOnFocus) {
+      clearTaskbarOnFocus = false;
+      mainWindow.setProgressBar(-1);
+    }
+  });
+
   mainWindow.on('closed', () => {
     mainWindow = null;
   });
@@ -341,6 +398,9 @@ if (!gotTheLock) {
   app
     .whenReady()
     .then(() => {
+      if (process.platform === 'win32') {
+        app.setAppUserModelId('org.vatsimspain.vsedi');
+      }
       createWindow();
       cleanupStaleTempFiles();
       app.on('activate', () => {

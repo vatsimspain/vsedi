@@ -203,6 +203,10 @@
     "close_during_install_message": "¿Seguro que quieres cancelar la instalación?",
     "close_during_install_detail": "Si cierras ahora, los sectores pueden quedar incompletos y tendrás que volver a instalarlos.",
     "close_during_install_keep": "Seguir instalando",
-    "close_during_install_close": "Cerrar de todos modos"
+    "close_during_install_close": "Cerrar de todos modos",
+    "install_done_title": "Instalación completada",
+    "install_done_body": "Los sectores están listos. Vuelve a VSEDI para terminar.",
+    "install_error_title": "La instalación ha fallado",
+    "install_error_body": "Vuelve a VSEDI para ver el error y reintentarlo."
   }
 }
