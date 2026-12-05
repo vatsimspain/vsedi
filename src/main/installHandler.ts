@@ -17,6 +17,11 @@ import {
 import { EXTRAS } from '../const/extras.config';
 import { t } from './i18n';
 import { execFileAsync } from './util';
+import {
+  captureWindowPositions,
+  restoreWindowPositions,
+  type WindowPositions,
+} from './windowPositions';
 import { RATING_MAP } from '../const/ranks';
 import type {
   InstalledAiracs,
@@ -826,6 +831,7 @@ export async function runInstall(
   const {
     overwriteSettings,
     backupAndCleanSectors,
+    keepWindowPositions,
     destFolder,
     name,
     cid,
@@ -923,6 +929,29 @@ export async function runInstall(
       fs.writeFileSync(tmpPath, decrypted);
     }
 
+    // Read the current window positions before anything gets overwritten, and
+    // keep a copy on disk in case the install fails halfway through.
+    let windowPositions: WindowPositions | null = null;
+    if (keepWindowPositions) {
+      try {
+        windowPositions = captureWindowPositions(destFolder);
+        fs.writeFileSync(
+          path.join(app.getPath('userData'), 'window-positions.json'),
+          JSON.stringify(windowPositions, null, 2),
+          'utf8',
+        );
+        installLog.info(
+          `Saved window positions from ${Object.keys(windowPositions).length} file(s).`,
+        );
+      } catch (positionsErr) {
+        installLog.warn(
+          'Could not read window positions, they will not be kept.',
+          (positionsErr as Error).message,
+        );
+        windowPositions = null;
+      }
+    }
+
     // 3. Backup + clean stale sector files (opt-in, runs before extraction so
     // the backup captures the pre-update state). Best-effort: a failure here
     // (e.g. locked file, out of disk space) shouldn't abort the whole
@@ -945,6 +974,22 @@ export async function runInstall(
     send({ stage: 'extracting', percent: 0 });
     installLog.info(`Extracting package to "${destFolder}"...`);
     await extractZip(tmpPath, destFolder);
+
+    if (windowPositions) {
+      try {
+        const restored = await restoreWindowPositions(
+          destFolder,
+          windowPositions,
+          (filePath, content) => writeFileSafe(filePath, content, 'latin1'),
+        );
+        installLog.info(`Restored ${restored} window position setting(s).`);
+      } catch (positionsErr) {
+        installLog.warn(
+          'Could not restore window positions.',
+          (positionsErr as Error).message,
+        );
+      }
+    }
 
     // 5. Patch .prf files with user credentials (retries elevated on EACCES/EPERM)
     installLog.info('Applying credentials to .prf files...');
@@ -971,6 +1016,7 @@ export async function runInstall(
       fontSize,
       sectorsFolder: destFolder,
       overwriteSettings,
+      keepWindowPositions,
     });
 
     // 8. Install selected extras (independently, failures don't abort the rest).

@@ -16,6 +16,7 @@ const DEFAULT_FORM: WizardFormData = {
   // box in ConfigStepView flips this to false to use data_update.zip instead.
   overwriteSettings: true,
   backupAndCleanSectors: true,
+  keepWindowPositions: true,
   extras: MANDATORY_EXTRAS,
   betaPassword: '',
 };
@@ -39,6 +40,9 @@ export function useWizardController(steps: WizardStep[]) {
           ...(s.sectorsFolder != null && { sectorsFolder: s.sectorsFolder }),
           ...(s.overwriteSettings != null && {
             overwriteSettings: s.overwriteSettings,
+          }),
+          ...(s.keepWindowPositions != null && {
+            keepWindowPositions: s.keepWindowPositions,
           }),
         }));
       })

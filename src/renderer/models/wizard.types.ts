@@ -11,6 +11,7 @@ export interface WizardFormData {
   sectorsFolder: string;
   overwriteSettings: boolean;
   backupAndCleanSectors: boolean;
+  keepWindowPositions: boolean;
   extras: string[];
   betaPassword: string;
 }

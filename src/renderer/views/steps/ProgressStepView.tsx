@@ -87,6 +87,7 @@ export default function ProgressStepView({
     install({
       overwriteSettings: formData.overwriteSettings,
       backupAndCleanSectors: formData.backupAndCleanSectors,
+      keepWindowPositions: formData.keepWindowPositions,
       destFolder: formData.sectorsFolder,
       name: formData.name,
       cid: formData.cid,

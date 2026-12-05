@@ -55,18 +55,25 @@ export default function ConfigStepView({
         setHasExistingSectors(found);
         if (
           !found &&
-          (formData.backupAndCleanSectors || !formData.overwriteSettings)
+          (formData.backupAndCleanSectors ||
+            !formData.overwriteSettings ||
+            formData.keepWindowPositions)
         ) {
           setFormData({
             backupAndCleanSectors: false,
             overwriteSettings: true,
+            keepWindowPositions: false,
           });
         }
       })
       .catch(() => {
         if (cancelled) return;
         setHasExistingSectors(false);
-        setFormData({ backupAndCleanSectors: false, overwriteSettings: true });
+        setFormData({
+          backupAndCleanSectors: false,
+          overwriteSettings: true,
+          keepWindowPositions: false,
+        });
       });
     return () => {
       cancelled = true;
@@ -216,6 +223,20 @@ export default function ConfigStepView({
               }}
               title={t('config.update_only_label')}
               description={t('config.update_only_desc')}
+            />
+          )}
+
+          {hasExistingSectors && (
+            <SelectableCard
+              indicator="checkbox"
+              selected={formData.keepWindowPositions}
+              onClick={() =>
+                setFormData({
+                  keepWindowPositions: !formData.keepWindowPositions,
+                })
+              }
+              title={t('config.keep_positions_label')}
+              description={t('config.keep_positions_desc')}
             />
           )}
 

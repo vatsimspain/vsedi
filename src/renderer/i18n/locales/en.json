@@ -91,6 +91,8 @@
     "browse": "Browse",
     "update_only_label": "Update only (keep current settings)",
     "update_only_desc": "Installs the lightweight update package instead of a full install. Your current EuroScope settings will be kept, but some files won't be updated.",
+    "keep_positions_label": "Keep window positions",
+    "keep_positions_desc": "Saves where your lists (SIL, SEL, DEP…), plugin windows (SACTA, TopSky, CDM…), controller list and radar view are placed, and applies them again after installing.",
     "update_warning_title": "Some files won't be updated",
     "update_warning_message": "By updating instead of doing a full install, some files will be skipped and may stay out of date. Only do this if you know what you're doing.",
     "update_warning_confirm": "Update anyway",

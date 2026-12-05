@@ -91,6 +91,8 @@
     "browse": "Examinar",
     "update_only_label": "Solo actualizar (mantener mi configuración)",
     "update_only_desc": "Instala el paquete de actualización en lugar de una instalación completa. Se conservará tu configuración actual de EuroScope, pero algunos archivos no se actualizarán.",
+    "keep_positions_label": "Conservar la posición de las ventanas",
+    "keep_positions_desc": "Guarda dónde tienes colocadas las listas (SIL, SEL, DEP…), las ventanas de los plugins (SACTA, TopSky, CDM…), la lista de controladores y la vista del radar, y las vuelve a aplicar después de instalar.",
     "update_warning_title": "Algunos archivos no se actualizarán",
     "update_warning_message": "Si actualizas en lugar de hacer una instalación completa, algunos archivos no se modificarán y podrían quedar desactualizados. Actívalo solo si sabes lo que haces.",
     "update_warning_confirm": "Actualizar de todas formas",

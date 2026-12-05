@@ -3,6 +3,7 @@ import type { FontSize } from '../const/fontSize';
 export interface InstallPayload {
   overwriteSettings: boolean;
   backupAndCleanSectors: boolean;
+  keepWindowPositions: boolean;
   destFolder: string;
   name: string;
   cid: string;
@@ -25,6 +26,7 @@ export interface SavedConfig {
   sectorsFolder?: string;
   overwriteSettings?: boolean;
   backupAndCleanSectors?: boolean;
+  keepWindowPositions?: boolean;
   euroscopePath?: string;
 }
 
