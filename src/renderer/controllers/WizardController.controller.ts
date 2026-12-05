@@ -76,5 +76,19 @@ export function useWizardController(steps: WizardStep[]) {
     );
   };
 
-  return { currentStep, formData, setFormData, goNext, goBack, goTo };
+  const goToStep = (index: number) => {
+    if (index < 0 || index >= currentStep) return;
+    jumpRef.current = null;
+    setCurrentStep(index);
+  };
+
+  return {
+    currentStep,
+    formData,
+    setFormData,
+    goNext,
+    goBack,
+    goTo,
+    goToStep,
+  };
 }

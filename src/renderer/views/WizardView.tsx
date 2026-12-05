@@ -31,9 +31,15 @@ type Props = {
   steps: WizardStep[];
   currentStep: number;
   stepProps: StepProps;
+  onSelectStep?: (index: number) => void;
 };
 
-export default function WizardView({ steps, currentStep, stepProps }: Props) {
+export default function WizardView({
+  steps,
+  currentStep,
+  stepProps,
+  onSelectStep,
+}: Props) {
   const { t } = useTranslation();
   const [ultraSecret, setUltraSecret] = useState(false);
   const [betaMode, setBetaMode] = useState(false);
@@ -73,7 +79,11 @@ export default function WizardView({ steps, currentStep, stepProps }: Props) {
             alt="VSEDI Logo"
             className="w-32 shrink-0"
           />
-          <StepIndicator steps={steps} current={currentStep} />
+          <StepIndicator
+            steps={steps}
+            current={currentStep}
+            onSelect={onSelectStep}
+          />
           <LanguageToggle />
         </div>
 
