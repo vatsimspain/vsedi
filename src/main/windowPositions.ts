@@ -7,8 +7,16 @@ export type WindowPositions = Record<string, Record<string, string>>;
 type Rule = {
   file: (name: string) => boolean;
   line: RegExp;
-  /** Plugins only write their settings once used, so add the ones missing. */
-  addMissing?: boolean;
+  /** Text between the setting name and its value. Defaults to ':'. */
+  separator?: string;
+  /** Whether the file groups settings in blocks closed by END. Defaults to true. */
+  blocks?: boolean;
+  /**
+   * Some settings are only written once used, so add the ones missing:
+   * 'block' inserts them before the END of their block, 'end' appends them
+   * at the end of the file.
+   */
+  addMissing?: 'block' | 'end';
 };
 
 const LIST_FILES = new Set(['lists.txt', 'general.txt']);
@@ -21,7 +29,7 @@ const RULES: Rule[] = [
   },
   {
     file: (name) => name === 'plugins.txt',
-    addMissing: true,
+    addMissing: 'block',
     line: /^(.+(?:Position[XY]|Visibility|\/m_X|\/m_Y|\/m_Visible)):([^:]*)$/,
   },
   {
@@ -31,6 +39,14 @@ const RULES: Rule[] = [
   {
     file: (name) => name.endsWith('.asr'),
     line: /^(WINDOWAREA):(.*)$/,
+  },
+  {
+    // VCCS mini control: "TeamSpeakVccs<TAB>TsVccsMiniControlX<TAB>1607"
+    file: (name) => name.endsWith('.prf'),
+    line: /^(TeamSpeakVccs\tTsVccsMiniControl[XY])\t(.*)$/,
+    separator: '\t',
+    blocks: false,
+    addMissing: 'end',
   },
 ];
 
@@ -60,6 +76,11 @@ function forEachPositionLine(
 ): void {
   let block = '';
   lines.forEach((line, index) => {
+    if (rule.blocks === false) {
+      const match = line.match(rule.line);
+      if (match) visit(index, match[1], match[1], match[2]);
+      return;
+    }
     if (line === 'END') {
       block = '';
       return;
@@ -110,28 +131,40 @@ export async function restoreWindowPositions(
     const content = fs.readFileSync(filePath, 'latin1');
     const lineEnding = content.includes('\r\n') ? '\r\n' : '\n';
     const lines = content.split(/\r?\n/);
+    const separator = rule.separator ?? ':';
     let changed = 0;
     const present = new Set<string>();
     forEachPositionLine(lines, rule, (index, key, name, value) => {
       present.add(key);
       const previous = saved[key];
       if (previous === undefined || previous === value) return;
-      lines[index] = `${name}:${previous}`;
+      lines[index] = `${name}${separator}${previous}`;
       changed += 1;
     });
 
-    if (rule.addMissing) {
-      Object.entries(saved)
-        .filter(([key]) => !present.has(key))
-        .forEach(([key, value]) => {
-          const slash = key.indexOf('/');
-          const block = slash > 0 ? key.slice(0, slash) : '';
-          const header = block ? lines.indexOf(block) : -1;
-          const end = header >= 0 ? lines.indexOf('END', header) : -1;
-          if (end < 0) return;
-          lines.splice(end, 0, `${key.slice(slash + 1)}:${value}`);
-          changed += 1;
-        });
+    const missing = Object.entries(saved).filter(([key]) => !present.has(key));
+    if (rule.addMissing === 'end' && missing.length > 0) {
+      // Insert before any trailing empty lines so the file keeps its ending.
+      let insertAt = lines.length;
+      while (insertAt > 0 && lines[insertAt - 1] === '') insertAt -= 1;
+      lines.splice(
+        insertAt,
+        0,
+        ...missing.map(([key, value]) => `${key}${separator}${value}`),
+      );
+      changed += missing.length;
+    }
+
+    if (rule.addMissing === 'block') {
+      missing.forEach(([key, value]) => {
+        const slash = key.indexOf('/');
+        const block = slash > 0 ? key.slice(0, slash) : '';
+        const header = block ? lines.indexOf(block) : -1;
+        const end = header >= 0 ? lines.indexOf('END', header) : -1;
+        if (end < 0) return;
+        lines.splice(end, 0, `${key.slice(slash + 1)}${separator}${value}`);
+        changed += 1;
+      });
     }
 
     if (changed > 0) {
