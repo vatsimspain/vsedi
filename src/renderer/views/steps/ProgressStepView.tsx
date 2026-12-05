@@ -14,6 +14,7 @@ import EuroscopeLogo from '../../../../assets/logo/euroscope.png';
 import { TickIcon } from '../../icons/TickIcon.icon';
 import { CloseIcon } from '../../icons/Close.icon';
 import { RefreshIcon } from '../../icons/Refresh.icon';
+import { ArrowRightIcon } from '../../icons/ArrowRight.icon';
 import OpenLogFolderButton from '../../components/OpenLogFolderButton.component';
 import {
   Alert,
@@ -63,6 +64,8 @@ function overallProgress(
   return 0;
 }
 
+let installStartedThisSession = false;
+
 export default function ProgressStepView({
   formData,
   onBack,
@@ -74,6 +77,7 @@ export default function ProgressStepView({
   const done = status === 'done';
   const hasError = status === 'error';
   const [euroscopeBlocked, setEuroscopeBlocked] = useState(false);
+  const [repeatConfirm, setRepeatConfirm] = useState(installStartedThisSession);
 
   const selectedExtras = EXTRAS.filter((e) => formData.extras.includes(e.id));
   const hasBackup = formData.backupAndCleanSectors;
@@ -84,6 +88,7 @@ export default function ProgressStepView({
   }, [hasBackup]);
 
   const startInstall = useCallback(() => {
+    installStartedThisSession = true;
     install({
       overwriteSettings: formData.overwriteSettings,
       backupAndCleanSectors: formData.backupAndCleanSectors,
@@ -134,6 +139,7 @@ export default function ProgressStepView({
   }, [installing]);
 
   useEffect(() => {
+    if (installStartedThisSession) return undefined;
     let pollTimer: ReturnType<typeof setInterval> | null = null;
 
     (async () => {
@@ -152,6 +158,11 @@ export default function ProgressStepView({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const handleReinstall = () => {
+    setRepeatConfirm(false);
+    checkEuroscopeAndInstall();
+  };
 
   const doneExtras = Object.values(extrasProgress).filter(
     (s) => s === 'done' || s === 'error',
@@ -192,6 +203,27 @@ export default function ProgressStepView({
     status === 'done' || status === 'extras'
       ? tasks.length
       : Math.max(stageIndex, 0);
+
+  if (repeatConfirm && status === 'idle') {
+    return (
+      <StepLayout
+        title={t('progress.repeat_title')}
+        subtitle={t('progress.repeat_message')}
+        footer={
+          <StepFooter onBack={onBack}>
+            <Button onClick={handleReinstall}>
+              <RefreshIcon />
+              {t('progress.repeat_reinstall')}
+            </Button>
+            <Button variant="primary" onClick={onNext}>
+              {t('nav.continue')}
+              <ArrowRightIcon />
+            </Button>
+          </StepFooter>
+        }
+      />
+    );
+  }
 
   const showFooter = done || hasError || euroscopeBlocked;
 
