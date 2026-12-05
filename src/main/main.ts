@@ -10,12 +10,23 @@
  */
 import path from 'path';
 import fs from 'fs';
-import { execSync, spawn } from 'child_process';
-import { app, BrowserWindow, shell, ipcMain, dialog } from 'electron';
+import { spawn } from 'child_process';
+import {
+  app,
+  BrowserWindow,
+  shell,
+  ipcMain,
+  dialog,
+  Notification,
+  type MessageBoxSyncOptions,
+} from 'electron';
 import { autoUpdater } from 'electron-updater';
 import log from 'electron-log';
+import { NETWORK } from '../const/app.config';
 import MenuBuilder from './menu';
-import { resolveHtmlPath } from './util';
+import { setLanguage, t } from './i18n';
+import type { EuroscopeInfo } from '../types/install.types';
+import { execFileAsync, resolveHtmlPath } from './util';
 import {
   runInstall,
   loadConfig,
@@ -25,6 +36,8 @@ import {
   scanInstalledAiracs,
   installEuroscopeMsi,
   isEuroscopeRunning,
+  cleanupStaleTempFiles,
+  openLogFolder,
 } from './installHandler';
 
 class AppUpdater {
@@ -55,32 +68,84 @@ class AppUpdater {
 
 let mainWindow: BrowserWindow | null = null;
 
-ipcMain.on('ipc-example', async (event, arg) => {
-  const msgTemplate = (pingPong: string) => `IPC test: ${pingPong}`;
-  console.log(msgTemplate(arg));
-  event.reply('ipc-example', msgTemplate('pong'));
-});
-
 ipcMain.handle('install:run', runInstall);
 ipcMain.handle('config:load', loadConfig);
 ipcMain.handle('config:save', saveConfig);
 ipcMain.handle('airac:scan', scanInstalledAiracs);
 
-function isRunningAsAdmin(): boolean {
-  if (process.platform !== 'win32') return true;
-  try {
-    // `net session` only succeeds from an elevated process
-    execSync('net session', { stdio: 'ignore', windowsHide: true });
-    return true;
-  } catch {
-    return false;
-  }
-}
+ipcMain.handle('sectors:openFolder', async () => {
+  const folder = readConfig().sectorsFolder;
+  if (!folder || !fs.existsSync(folder)) return false;
+  const error = await shell.openPath(folder);
+  return error === '';
+});
 
-ipcMain.handle('app:isAdmin', () => isRunningAsAdmin());
+// `net session` only succeeds from an elevated process
+const isRunningAsAdmin: Promise<boolean> =
+  process.platform !== 'win32'
+    ? Promise.resolve(true)
+    : execFileAsync('net', ['session'], { windowsHide: true }).then(
+        () => true,
+        () => false,
+      );
+
+ipcMain.handle('app:isAdmin', () => isRunningAsAdmin);
+
+ipcMain.handle('app:openLogFolder', () => openLogFolder());
+
+ipcMain.on('app:setLanguage', (_event, language: unknown) => {
+  setLanguage(language);
+});
 
 ipcMain.on('app:close', () => {
   mainWindow?.close();
+});
+
+const TASKBAR_MODES = ['normal', 'paused', 'error'] as const;
+type TaskbarMode = (typeof TASKBAR_MODES)[number];
+let clearTaskbarOnFocus = false;
+
+ipcMain.on(
+  'app:setTaskbarProgress',
+  (_event, value: unknown, mode: unknown = 'normal') => {
+    if (!mainWindow || typeof value !== 'number' || !Number.isFinite(value)) {
+      return;
+    }
+    clearTaskbarOnFocus = false;
+    const safeMode: TaskbarMode = TASKBAR_MODES.includes(mode as TaskbarMode)
+      ? (mode as TaskbarMode)
+      : 'normal';
+    mainWindow.setProgressBar(value < 0 ? -1 : Math.min(value, 1), {
+      mode: safeMode,
+    });
+  },
+);
+
+ipcMain.on('app:installFinished', (_event, success: unknown) => {
+  if (!mainWindow) return;
+  const ok = success === true;
+
+  if (ok || mainWindow.isFocused()) {
+    mainWindow.setProgressBar(-1);
+    if (mainWindow.isFocused()) return;
+  } else {
+    mainWindow.setProgressBar(1, { mode: 'error' });
+    clearTaskbarOnFocus = true;
+  }
+
+  mainWindow.flashFrame(true);
+  if (Notification.isSupported()) {
+    const notification = new Notification({
+      title: t(ok ? 'install_done_title' : 'install_error_title'),
+      body: t(ok ? 'install_done_body' : 'install_error_body'),
+    });
+    notification.on('click', () => {
+      if (!mainWindow) return;
+      if (mainWindow.isMinimized()) mainWindow.restore();
+      mainWindow.focus();
+    });
+    notification.show();
+  }
 });
 
 ipcMain.on('update:install', () => {
@@ -93,46 +158,40 @@ const EUROSCOPE_FALLBACK = path.join(
   'EuroScope.exe',
 );
 
-function findEuroscopeInfo(): {
-  exePath: string | null;
-  version: string | null;
-} {
-  const saved = readConfig().euroscopePath;
-  const exePath = saved && fs.existsSync(saved) ? saved : null;
-  if (!exePath) return { exePath: null, version: null };
+const EUROSCOPE_UNINSTALL_KEYS = [
+  'HKLM\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\{311B700B-A574-47EE-ACE0-D8F0C14F25D4}',
+  'HKLM\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\EuroScope_is1',
+  'HKCU\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\EuroScope_is1',
+];
 
-  let version: string | null = null;
-  for (const key of [
-    'HKLM\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\{311B700B-A574-47EE-ACE0-D8F0C14F25D4}',
-    'HKLM\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\EuroScope_is1',
-    'HKCU\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\EuroScope_is1',
-  ]) {
-    try {
-      const out = execSync(`reg query "${key}" /v DisplayVersion`, {
+function findEuroscopeExePath(): string | null {
+  const saved = readConfig().euroscopePath;
+  return saved && fs.existsSync(saved) ? saved : null;
+}
+
+async function getEuroscopeVersion(): Promise<string | null> {
+  const versions = await Promise.all(
+    EUROSCOPE_UNINSTALL_KEYS.map((key) =>
+      execFileAsync('reg', ['query', key, '/v', 'DisplayVersion'], {
         encoding: 'utf8',
         timeout: 2000,
         windowsHide: true,
-      });
-      const match = out.match(/DisplayVersion\s+REG_SZ\s+(.+)/);
-      if (match) {
-        version = match[1].trim();
-        break;
-      }
-    } catch {
-      /* try next */
-    }
-  }
-
-  return { exePath, version };
+      }).then(
+        ({ stdout }) =>
+          stdout.match(/DisplayVersion\s+REG_SZ\s+(.+)/)?.[1].trim() ?? null,
+        () => null,
+      ),
+    ),
+  );
+  return versions.find((version) => version !== null) ?? null;
 }
 
-ipcMain.handle('euroscope:exists', () => {
-  return findEuroscopeInfo().exePath !== null;
-});
+ipcMain.handle('euroscope:exists', () => findEuroscopeExePath() !== null);
 
-ipcMain.handle('euroscope:getInfo', () => {
-  const { exePath, version } = findEuroscopeInfo();
-  return { installed: exePath !== null, exePath, version };
+ipcMain.handle('euroscope:getInfo', async (): Promise<EuroscopeInfo> => {
+  const exePath = findEuroscopeExePath();
+  if (!exePath) return { installed: false, exePath: null, version: null };
+  return { installed: true, exePath, version: await getEuroscopeVersion() };
 });
 
 ipcMain.handle('euroscope:installMsi', installEuroscopeMsi);
@@ -142,7 +201,7 @@ ipcMain.handle('euroscope:isRunning', () => isEuroscopeRunning());
 ipcMain.handle('euroscope:browse', async () => {
   if (!mainWindow) return null;
   const result = await dialog.showOpenDialog(mainWindow, {
-    title: 'Seleccionar EuroScope.exe',
+    title: t('select_euroscope_title'),
     properties: ['openFile'],
     filters: [{ name: 'EuroScope', extensions: ['exe'] }],
     defaultPath: process.env['ProgramFiles(x86)'] ?? 'C:\\Program Files (x86)',
@@ -151,7 +210,7 @@ ipcMain.handle('euroscope:browse', async () => {
 });
 
 ipcMain.on('euroscope:launch', () => {
-  const exePath = findEuroscopeInfo().exePath ?? EUROSCOPE_FALLBACK;
+  const exePath = findEuroscopeExePath() ?? EUROSCOPE_FALLBACK;
   if (path.basename(exePath).toLowerCase() !== 'euroscope.exe') return;
   if (!fs.existsSync(exePath)) return;
   const child = spawn(exePath, [], { detached: true, stdio: 'ignore' });
@@ -159,7 +218,32 @@ ipcMain.on('euroscope:launch', () => {
   child.unref();
 });
 
-ipcMain.handle('http:getText', async (_event, url: string) => {
+function isAllowedTextUrl(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return false;
+  }
+  return (
+    url.protocol === 'https:' &&
+    !url.username &&
+    !url.password &&
+    !url.port &&
+    NETWORK.allowedTextSources.some(
+      ({ host, pathPrefix }) =>
+        url.hostname === host &&
+        url.pathname.toLowerCase().startsWith(pathPrefix),
+    )
+  );
+}
+
+ipcMain.handle('http:getText', async (_event, url: unknown) => {
+  if (!isAllowedTextUrl(url)) {
+    log.warn(`Blocked http:getText request to a non-allowed URL: ${url}`);
+    throw new Error(t('url_not_allowed'));
+  }
   const buf = await get(url);
   return buf.toString('utf-8');
 });
@@ -168,7 +252,7 @@ ipcMain.handle('dialog:openFolder', async () => {
   if (!mainWindow) return null;
   const result = await dialog.showOpenDialog(mainWindow, {
     properties: ['openDirectory'],
-    title: 'Seleccionar carpeta de sectores de Euroscope',
+    title: t('select_sectors_folder_title'),
   });
   if (result.canceled) return null;
   return result.filePaths[0] ?? null;
@@ -237,8 +321,40 @@ const createWindow = async () => {
     }
   });
 
+  mainWindow.on('focus', () => {
+    if (!mainWindow) return;
+    mainWindow.flashFrame(false);
+    if (clearTaskbarOnFocus) {
+      clearTaskbarOnFocus = false;
+      mainWindow.setProgressBar(-1);
+    }
+  });
+
   mainWindow.on('closed', () => {
     mainWindow = null;
+  });
+
+  mainWindow.webContents.on('will-prevent-unload', (event) => {
+    const options: MessageBoxSyncOptions = {
+      type: 'warning',
+      title: t('close_during_install_title'),
+      message: t('close_during_install_message'),
+      detail: t('close_during_install_detail'),
+      buttons: [
+        t('close_during_install_keep'),
+        t('close_during_install_close'),
+      ],
+      defaultId: 0,
+      cancelId: 0,
+      noLink: true,
+    };
+    const choice = mainWindow
+      ? dialog.showMessageBoxSync(mainWindow, options)
+      : dialog.showMessageBoxSync(options);
+    if (choice === 1) {
+      log.warn('User closed the app while an installation was in progress.');
+      event.preventDefault();
+    }
   });
 
   const menuBuilder = new MenuBuilder(mainWindow);
@@ -282,7 +398,11 @@ if (!gotTheLock) {
   app
     .whenReady()
     .then(() => {
+      if (process.platform === 'win32') {
+        app.setAppUserModelId('org.vatsimspain.vsedi');
+      }
       createWindow();
+      cleanupStaleTempFiles();
       app.on('activate', () => {
         // On macOS it's common to re-create a window in the app when the
         // dock icon is clicked and there are no other windows open.

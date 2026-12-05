@@ -8,6 +8,9 @@
     "install": "Installation",
     "final": "Finish"
   },
+  "common": {
+    "open_log_folder": "Open log folder"
+  },
   "nav": {
     "back": "Back",
     "continue": "Continue",
@@ -23,7 +26,10 @@
     "outdated": "Outdated ({{cycle}})",
     "notInstalled": "Not installed",
     "noData": "No data",
-    "lastSectorsFolder": "Last sectors folder"
+    "lastSectorsFolder": "Last sectors folder",
+    "openSectorsFolder": "Open folder",
+    "quickUpdate": "Update with my settings",
+    "quickUpdateHint": "Install the latest version into {{folder}} with your saved settings, skipping the wizard."
   },
   "changelog": {
     "title": "Changelog",
@@ -52,15 +58,24 @@
     "install_recommended_badge": "Recommended",
     "install_button": "Install v{{version}}",
     "downloading": "Downloading... {{percent}}%",
+    "downloading_label": "Downloading EuroScope...",
     "installing": "Installing EuroScope...",
     "install_prompt": "The EuroScope installer has opened. Complete the installation and close it to continue.",
     "version_recommended": "Recommended version by VATSIM Spain",
     "version_latest": "Latest available version",
+    "install_latest_badge": "Latest",
+    "latest_warning_title": "Install the latest version?",
+    "latest_warning_message": "VATSIM Spain recommends version {{recommended}}. The latest version has not been tested with our sectors and plugins and may cause issues. Do you want to select it anyway?",
+    "latest_warning_confirm": "Yes, use latest",
+    "latest_warning_cancel": "Keep recommended",
     "error_unknown": "Unknown error"
   },
   "config": {
     "title": "Configuration data",
     "subtitle": "Enter your VATSIM credentials and preferences.",
+    "section_account": "Account and preferences",
+    "section_install": "Installation",
+    "folder_required": "Select a sectors folder to continue",
     "cid": "VATSIM CID",
     "cid_placeholder": "e.g. 1234567",
     "password": "Password",
@@ -72,16 +87,19 @@
     "font_size": "Font size",
     "sectors_folder": "EuroScope sectors folder",
     "sectors_placeholder": "Select the sectors folder...",
-   "sectors_desc": "This folder contains the EuroScope sector files. By default, it is located at C:\\Users\\[user]\\AppData\\Roaming\\EuroScope. You can use the default location or choose a different folder where you want to install the files. When starting EuroScope, you will need to open the .prf file from this folder.",
+    "sectors_desc": "This folder contains the EuroScope sector files. By default, it is located at C:\\Users\\[user]\\AppData\\Roaming\\EuroScope. You can use the default location or choose a different folder where you want to install the files. When starting EuroScope, you will need to open the .prf file from this folder.",
     "browse": "Browse",
     "update_only_label": "Update only (keep current settings)",
     "update_only_desc": "Installs the lightweight update package instead of a full install. Your current EuroScope settings will be kept, but some files won't be updated.",
+    "keep_positions_label": "Keep window positions",
+    "keep_positions_desc": "Saves where your lists (SIL, SEL, DEP…), plugin windows (SACTA, TopSky, CDM…), controller list and radar view are placed, and applies them again after installing.",
     "update_warning_title": "Some files won't be updated",
     "update_warning_message": "By updating instead of doing a full install, some files will be skipped and may stay out of date. Only do this if you know what you're doing.",
     "update_warning_confirm": "Update anyway",
     "update_warning_cancel": "Cancel",
     "backup_label": "Backup and clean old sectors",
     "backup_desc": "A .zip copy of your EuroScope folder (VSEDI_Backup) will be made and old .prf, .sct, .ese and .rwy files from LECB, LECM, GCCC and LEXX will be removed before installing, It is possible that, if you uncheck this option, the sectors will appear as outdated in Euroscope.",
+    "first_install_info": "This is the first installation in this folder, so the “Update only” and “Backup and clean” options are not available.",
     "beta_password_label": "BETA testing password",
     "beta_password_placeholder": "Password you were given"
   },
@@ -138,7 +156,7 @@
     "dismiss": "Dismiss"
   },
   "footer": {
-    "made_with": "Made with ❤️ by the Web dept."
+    "made_with": "Made with ❤️ by Unai G."
   },
   "ranks": {
     "placeholder": "Select your rating...",
@@ -171,5 +189,31 @@
     "vatis_name": "vATIS",
     "vatis_desc": "Tool for generating and broadcasting digital ATIS information on the VATSIM network.",
     "vatis_version": "Latest version"
+  },
+  "main": {
+    "euroscope_running": "EuroScope is open. Close it before installing the sectors to avoid errors or corrupted files.",
+    "invalid_sectors_folder": "The sectors folder is not valid. Select an existing folder before installing.",
+    "asset_not_found": "The file \"{{name}}\" was not found in the release.",
+    "beta_wrong_password": "Incorrect BETA password.",
+    "request_failed": "Request failed: the server returned HTTP {{status}}.",
+    "request_timeout": "The request took too long to respond. Check your internet connection.",
+    "download_failed": "Download failed: the server returned HTTP {{status}}.",
+    "download_stalled": "The download stopped due to network inactivity. Check your connection and try again.",
+    "url_not_allowed": "URL not allowed.",
+    "installer_url_not_allowed": "Installer URL not allowed.",
+    "msiexec_failed": "The EuroScope installer exited with code {{code}}.",
+    "extra_no_stable_release": "No stable version of {{name}} was found.",
+    "extra_asset_not_found": "The {{name}} installer was not found.",
+    "select_euroscope_title": "Select EuroScope.exe",
+    "select_sectors_folder_title": "Select EuroScope sectors folder",
+    "close_during_install_title": "Installation in progress",
+    "close_during_install_message": "Are you sure you want to cancel the installation?",
+    "close_during_install_detail": "If you close now, the sectors may be left incomplete and you will need to install them again.",
+    "close_during_install_keep": "Keep installing",
+    "close_during_install_close": "Close anyway",
+    "install_done_title": "Installation complete",
+    "install_done_body": "Your sectors are ready. Go back to VSEDI to finish.",
+    "install_error_title": "Installation failed",
+    "install_error_body": "Go back to VSEDI to see the error and try again."
   }
 }

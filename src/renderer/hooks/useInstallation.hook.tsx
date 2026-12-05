@@ -4,7 +4,7 @@ import type {
   InstallProgress,
   InstallStage,
   ExtraInstallStatus,
-} from '../models/install.types';
+} from '../../types/install.types';
 
 export type InstallStatus = 'idle' | InstallStage | 'error';
 export type ExtrasProgress = Record<string, ExtraInstallStatus>;
@@ -35,7 +35,10 @@ export function useInstallation() {
         setState((s) => {
           const next: InstallState = { ...s, status: stage, progress: percent };
           if (stage === 'extras' && extraId && extraStatus) {
-            next.extrasProgress = { ...s.extrasProgress, [extraId]: extraStatus };
+            next.extrasProgress = {
+              ...s.extrasProgress,
+              [extraId]: extraStatus,
+            };
           }
           return next;
         });
@@ -45,7 +48,12 @@ export function useInstallation() {
   }, []);
 
   const install = useCallback(async (payload: InstallPayload) => {
-    setState({ status: 'fetching', progress: 0, error: null, extrasProgress: {} });
+    setState({
+      status: 'fetching',
+      progress: 0,
+      error: null,
+      extrasProgress: {},
+    });
 
     const result = await window.electron.install.run(payload);
 

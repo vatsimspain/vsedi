@@ -5,7 +5,8 @@ import {
   BrowserWindow,
   MenuItemConstructorOptions,
 } from 'electron';
-import { isBetaChannelAvailable, openLogFile } from './installHandler';
+import { CONTACT, LINKS } from '../const/app.config';
+import { isBetaChannelAvailable, openLogFolder } from './installHandler';
 
 // Menu id shared by both platform templates so buildMenu() can look the
 // item up once the GitHub check resolves and flip its visibility.
@@ -41,10 +42,15 @@ export default class MenuBuilder {
 
     // Hidden by default (see the item's `visible: false`); only reveal it
     // once we've confirmed a BETA build is actually published.
-    isBetaChannelAvailable().then((available) => {
-      const betaItem = menu.getMenuItemById(BETA_MODE_ITEM_ID);
-      if (betaItem) betaItem.visible = available;
-    });
+    isBetaChannelAvailable()
+      .then((available) => {
+        const betaItem = menu.getMenuItemById(BETA_MODE_ITEM_ID);
+        if (betaItem) betaItem.visible = available;
+        return undefined;
+      })
+      .catch(() => {
+        // Leave the item hidden if the check fails.
+      });
 
     return menu;
   }
@@ -173,58 +179,58 @@ export default class MenuBuilder {
         {
           label: 'Dashboard VATSIM Spain',
           click() {
-            shell.openExternal('https://dashboard.vatsimspain.es');
+            shell.openExternal(LINKS.dashboard);
           },
         },
         {
           label: 'Web VATSIM Spain',
           click() {
-            shell.openExternal('https://vatsimspain.es');
+            shell.openExternal(LINKS.website);
           },
         },
         { type: 'separator' },
         {
           label: 'Discord',
           click() {
-            shell.openExternal('https://dashboard.vatsimspain.es');
+            shell.openExternal(LINKS.discord);
           },
         },
         {
           label: 'Instagram',
           click() {
-            shell.openExternal('https://www.instagram.com/vatsimspain/');
+            shell.openExternal(LINKS.instagram);
           },
         },
         {
           label: 'YouTube',
           click() {
-            shell.openExternal('https://www.youtube.com/@vatsimspain');
+            shell.openExternal(LINKS.youtube);
           },
         },
         {
           label: 'X (Twitter)',
           click() {
-            shell.openExternal('https://x.com/vatsimSpain');
+            shell.openExternal(LINKS.x);
           },
         },
         {
           label: 'TikTok',
           click() {
-            shell.openExternal('https://www.tiktok.com/@vatsimspain');
+            shell.openExternal(LINKS.tiktok);
           },
         },
         { type: 'separator' },
         {
-          label: 'Contacto: operaciones@vatsimspain.es',
+          label: `Contacto: ${CONTACT.operations}`,
           click() {
-            shell.openExternal('mailto:operaciones@vatsimspain.es');
+            shell.openExternal(`mailto:${CONTACT.operations}`);
           },
         },
         { type: 'separator' },
         {
-          label: 'Abrir archivo de log',
+          label: 'Abrir carpeta de logs',
           click() {
-            openLogFile();
+            openLogFolder();
           },
         },
       ],
@@ -342,83 +348,51 @@ export default class MenuBuilder {
           {
             label: 'Manual de usuario',
             click() {
-              shell.openExternal(
-                'https://biblioteca.vatsimspain.es/books/manuales/page/vsedi',
-              );
+              shell.openExternal(LINKS.manual);
             },
           },
           {
             label: 'Repositorio en GitHub',
             click() {
-              shell.openExternal('https://github.com/vatsimspain/vsedi');
+              shell.openExternal(LINKS.githubRepo);
             },
           },
           { type: 'separator' },
           {
             label: 'Dashboard VATSIM Spain',
             click() {
-              shell.openExternal('https://dashboard.vatsimspain.es');
+              shell.openExternal(LINKS.dashboard);
             },
           },
           {
             label: 'Web VATSIM Spain',
             click() {
-              shell.openExternal('https://vatsimspain.es');
+              shell.openExternal(LINKS.website);
             },
           },
-          // {
-          //   label: 'Discord',
-          //   click() {
-          //     shell.openExternal('https://dashboard.vatsimspain.es');
-          //   },
-          // },
-          // {
-          //   label: 'Instagram',
-          //   click() {
-          //     shell.openExternal('https://www.instagram.com/vatsimspain/');
-          //   },
-          // },
-          // {
-          //   label: 'YouTube',
-          //   click() {
-          //     shell.openExternal('https://www.youtube.com/@vatsimspain');
-          //   },
-          // },
-          // {
-          //   label: 'X (Twitter)',
-          //   click() {
-          //     shell.openExternal('https://x.com/vatsimSpain');
-          //   },
-          // },
-          // {
-          //   label: 'TikTok',
-          //   click() {
-          //     shell.openExternal('https://www.tiktok.com/@vatsimspain');
-          //   },
-          // },
           { type: 'separator' },
           {
             label: 'Contacto',
             submenu: [
               {
-                label: 'Webmaster: webmaster@vatsimspain.es',
+                label: `Webmaster: ${CONTACT.webmaster}`,
                 click() {
-                  shell.openExternal('mailto:webmaster@vatsimspain.es');
+                  shell.openExternal(`mailto:${CONTACT.webmaster}`);
                 },
               },
               {
-                label: 'Operaciones: operaciones@vatsimspain.es',
+                label: `Operaciones: ${CONTACT.operations}`,
                 click() {
-                  shell.openExternal('mailto:operaciones@vatsimspain.es');
+                  shell.openExternal(`mailto:${CONTACT.operations}`);
                 },
               },
             ],
           },
           { type: 'separator' },
           {
-            label: 'Abrir archivo de log',
+            label: 'Abrir carpeta de logs',
             click() {
-              openLogFile();
+              openLogFolder();
             },
           },
         ],

@@ -2,14 +2,23 @@ import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import StatusCard from '../../components/StatusCard/StatusCard.component';
 import type { StepProps } from '../../models/wizard.types';
+import type {
+  InstalledAirac,
+  InstalledAiracs,
+} from '../../../types/install.types';
+import { FIRS, RELEASE } from '../../../const/app.config';
 import { ArrowRightIcon } from '../../icons/ArrowRight.icon';
-
-const GITHUB_API =
-  'https://api.github.com/repos/vatsimspain/Operaciones/releases/tags/vsedi';
+import { RefreshIcon } from '../../icons/Refresh.icon';
+import {
+  Button,
+  Dot,
+  SectionLabel,
+  StepFooter,
+  StepLayout,
+  Surface,
+} from '../../components/ui';
 
 type AiracEntry = { fir: string; date: string };
-type InstalledEntry = { date: string; cycle: string };
-type InstalledMap = Record<string, InstalledEntry[]>;
 
 function parseEntry(line: string): AiracEntry | null {
   const match = line.match(/^([^-]+)-AIRAC_(\d{8})$/);
@@ -18,31 +27,30 @@ function parseEntry(line: string): AiracEntry | null {
 }
 
 function latestEntry(
-  entries: InstalledEntry[] | undefined,
-): InstalledEntry | undefined {
-  return entries?.reduce<InstalledEntry | undefined>(
+  entries: InstalledAirac[] | undefined,
+): InstalledAirac | undefined {
+  return entries?.reduce<InstalledAirac | undefined>(
     (best, entry) =>
       best === undefined || entry.date > best.date ? entry : best,
     undefined,
   );
 }
 
-const FIR_PLACEHOLDERS = ['GCCC', 'LECB', 'LECM'];
-
-export default function WelcomeStepView({ onNext }: StepProps) {
+export default function WelcomeStepView({ onNext, goTo }: StepProps) {
   const { t } = useTranslation();
   const [githubAiracs, setGithubAiracs] = useState<AiracEntry[] | null>(null);
   const [airacError, setAiracError] = useState(false);
-  const [installedAiracs, setInstalledAiracs] = useState<InstalledMap>({});
+  const [installedAiracs, setInstalledAiracs] = useState<InstalledAiracs>({});
   const [sectorsFolder, setSectorsFolder] = useState<string | null>(null);
   const [name, setName] = useState<string | null>(null);
+  const [hasSavedAccount, setHasSavedAccount] = useState(false);
 
   useEffect(() => {
     window.electron.config
       .load()
-      .then(async (cfg) => {
-        const c = cfg as { sectorsFolder?: string; name?: string };
+      .then(async (c) => {
         setName(c.name ?? null);
+        setHasSavedAccount(!!c.cid);
         const folder = c.sectorsFolder ?? null;
         setSectorsFolder(folder);
         if (folder) {
@@ -56,13 +64,18 @@ export default function WelcomeStepView({ onNext }: StepProps) {
   useEffect(() => {
     (async () => {
       try {
-        const raw = await window.electron.http.getText(GITHUB_API);
+        const raw = await window.electron.http.getText(RELEASE.apiUrl);
         const release = JSON.parse(raw) as {
           assets: { name: string; browser_download_url: string }[];
         };
-        const airacAsset = release.assets.find((a) => a.name === 'airacData.txt');
-        if (!airacAsset) throw new Error('airacData.txt not found');
-        const text = await window.electron.http.getText(airacAsset.browser_download_url);
+        const airacAsset = release.assets.find(
+          (a) => a.name === RELEASE.assets.airacData,
+        );
+        if (!airacAsset)
+          throw new Error(`${RELEASE.assets.airacData} not found`);
+        const text = await window.electron.http.getText(
+          airacAsset.browser_download_url,
+        );
         const entries = text
           .split(/\r?\n/)
           .filter(Boolean)
@@ -75,43 +88,79 @@ export default function WelcomeStepView({ onNext }: StepProps) {
     })();
   }, []);
 
+  const canQuickUpdate =
+    hasSavedAccount &&
+    !!sectorsFolder &&
+    Object.values(installedAiracs).some((entries) => entries.length > 0);
+
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold leading-tight text-white font-akira">
-          {name ? t('welcome.titleWithName', { name }) : t('welcome.title')}
-        </h1>
-        <p className="mt-1 text-sm leading-relaxed text-slate-400">
-          {t('welcome.subtitle')}
-        </p>
-      </div>
-      <div>
-        <p className="mb-2 text-xs font-medium tracking-wider uppercase text-slate-500">
-          {t('welcome.airacByFir')}
-        </p>
+    <StepLayout
+      title={name ? t('welcome.titleWithName', { name }) : t('welcome.title')}
+      subtitle={t('welcome.subtitle')}
+      footer={
+        <StepFooter
+          left={
+            sectorsFolder && (
+              <button
+                type="button"
+                onClick={() => window.electron.sectors.openFolder()}
+                title={`${t('welcome.openSectorsFolder')}: ${sectorsFolder}`}
+                className="group min-w-0 max-w-full px-2 py-1 -mx-2 -my-1 text-left transition-colors rounded-md cursor-pointer hover:bg-white/5"
+              >
+                <div className="text-xs text-zinc-500 group-hover:text-zinc-400">
+                  {t('welcome.lastSectorsFolder')}
+                </div>
+                <div className="text-sm font-medium truncate text-zinc-200 underline-offset-2 group-hover:text-white group-hover:underline">
+                  {sectorsFolder}
+                </div>
+              </button>
+            )
+          }
+        >
+          {canQuickUpdate && (
+            <Button
+              variant="ghost"
+              onClick={() => goTo('install')}
+              title={t('welcome.quickUpdateHint', { folder: sectorsFolder })}
+            >
+              <RefreshIcon />
+              {t('welcome.quickUpdate')}
+            </Button>
+          )}
+          <Button variant="primary" onClick={onNext}>
+            {t('nav.start')}
+            <ArrowRightIcon />
+          </Button>
+        </StepFooter>
+      }
+    >
+      <section>
+        <SectionLabel>{t('welcome.airacByFir')}</SectionLabel>
         <div className="grid grid-cols-3 gap-3">
           {githubAiracs === null && !airacError
-            ? FIR_PLACEHOLDERS.map((fir) => (
-                <div
+            ? FIRS.map((fir) => (
+                <Surface
                   key={fir}
-                  className="flex items-center gap-3 bg-zinc-800/60 rounded-xl px-4 py-3.5 border border-slate-700/40 animate-pulse"
+                  className="flex items-center gap-3 animate-pulse"
                 >
-                  <span className="flex-shrink-0 w-2 h-2 rounded-full bg-slate-600" />
+                  <Dot />
                   <div className="min-w-0">
-                    <div className="text-xs text-slate-500">{fir}</div>
-                    <div className="h-3.5 w-16 bg-slate-700 rounded mt-1.5" />
+                    <div className="text-xs text-zinc-500">{fir}</div>
+                    <div className="h-3.5 w-16 bg-zinc-700 rounded mt-1.5" />
                   </div>
-                </div>
+                </Surface>
               ))
             : airacError
-              ? FIR_PLACEHOLDERS.map((fir) => {
+              ? FIRS.map((fir) => {
                   const entries = installedAiracs[fir];
                   const latest = latestEntry(entries);
                   return (
                     <StatusCard
                       key={fir}
                       label={fir}
-                      value={latest ? `AIRAC ${latest.cycle}` : t('welcome.noData')}
+                      value={
+                        latest ? `AIRAC ${latest.cycle}` : t('welcome.noData')
+                      }
                       status={latest ? 'warn' : 'error'}
                     />
                   );
@@ -136,32 +185,7 @@ export default function WelcomeStepView({ onNext }: StepProps) {
                   );
                 })}
         </div>
-      </div>
-
-      <div className="flex justify-between gap-2 pt-1">
-        {sectorsFolder && (
-          <div>
-            <div className="text-xs text-slate-500">
-              {t('welcome.lastSectorsFolder')}
-            </div>
-            <div
-              className="text-slate-200 text-sm font-medium mt-0.5 truncate"
-              title={sectorsFolder}
-            >
-              {sectorsFolder}
-            </div>
-          </div>
-        )}
-
-        <button
-          type="button"
-          onClick={onNext}
-          className="flex items-center gap-2 px-5 py-2.5 bg-zinc-700 hover:bg-zinc-600 active:bg-zinc-800 text-white text-sm font-medium rounded-lg transition-colors"
-        >
-          {t('nav.start')}
-          <ArrowRightIcon />
-        </button>
-      </div>
-    </div>
+      </section>
+    </StepLayout>
   );
 }

@@ -8,6 +8,9 @@
     "install": "Instalación",
     "final": "Finalizar"
   },
+  "common": {
+    "open_log_folder": "Abrir carpeta de logs"
+  },
   "nav": {
     "back": "Atrás",
     "continue": "Continuar",
@@ -23,7 +26,10 @@
     "outdated": "Desactualizado ({{cycle}})",
     "notInstalled": "No instalado",
     "noData": "Sin datos",
-    "lastSectorsFolder": "Última carpeta de sectores"
+    "lastSectorsFolder": "Última carpeta de sectores",
+    "openSectorsFolder": "Abrir carpeta",
+    "quickUpdate": "Actualizar con mi configuración",
+    "quickUpdateHint": "Instala la última versión en {{folder}} con tu configuración guardada, sin pasar por el asistente."
   },
   "changelog": {
     "title": "Novedades",
@@ -52,15 +58,24 @@
     "install_recommended_badge": "Recomendada",
     "install_button": "Instalar v{{version}}",
     "downloading": "Descargando... {{percent}}%",
+    "downloading_label": "Descargando EuroScope...",
     "installing": "Instalando EuroScope...",
     "install_prompt": "El instalador de EuroScope se ha abierto. Completa la instalación y ciérralo para continuar.",
     "version_recommended": "Versión recomendada por VATSIM Spain",
     "version_latest": "Última versión disponible",
+    "install_latest_badge": "Última",
+    "latest_warning_title": "¿Instalar la última versión?",
+    "latest_warning_message": "VATSIM Spain recomienda la versión {{recommended}}. La última versión no está probada con nuestros sectores y plugins, y puede dar problemas. ¿Quieres seleccionarla igualmente?",
+    "latest_warning_confirm": "Sí, usar la última",
+    "latest_warning_cancel": "Mantener recomendada",
     "error_unknown": "Error desconocido"
   },
   "config": {
     "title": "Datos de configuración",
     "subtitle": "Introduce tus credenciales y preferencias de VATSIM.",
+    "section_account": "Cuenta y preferencias",
+    "section_install": "Instalación",
+    "folder_required": "Selecciona una carpeta de sectores para continuar",
     "cid": "CID de VATSIM",
     "cid_placeholder": "Ej. 1234567",
     "password": "Contraseña",
@@ -76,12 +91,15 @@
     "browse": "Examinar",
     "update_only_label": "Solo actualizar (mantener mi configuración)",
     "update_only_desc": "Instala el paquete de actualización en lugar de una instalación completa. Se conservará tu configuración actual de EuroScope, pero algunos archivos no se actualizarán.",
+    "keep_positions_label": "Conservar la posición de las ventanas",
+    "keep_positions_desc": "Guarda dónde tienes colocadas las listas (SIL, SEL, DEP…), las ventanas de los plugins (SACTA, TopSky, CDM…), la lista de controladores y la vista del radar, y las vuelve a aplicar después de instalar.",
     "update_warning_title": "Algunos archivos no se actualizarán",
     "update_warning_message": "Si actualizas en lugar de hacer una instalación completa, algunos archivos no se modificarán y podrían quedar desactualizados. Actívalo solo si sabes lo que haces.",
     "update_warning_confirm": "Actualizar de todas formas",
     "update_warning_cancel": "Cancelar",
     "backup_label": "Backup y limpieza de sectores antiguos",
     "backup_desc": "Se hará una copia .zip de tu carpeta de Euroscope (VSEDI_Backup) y se eliminarán los .prf, .sct, .ese y .rwy antiguos de LECB, LECM, GCCC y LEXX antes de instalar, es posible que si desmarcas esta opción los sectores aparezcan como desactualizados en Euroscope.",
+    "first_install_info": "Es la primera instalación en esta carpeta, así que las opciones «Solo actualizar» y «Backup y limpieza» no están disponibles.",
     "beta_password_label": "Contraseña BETA testing",
     "beta_password_placeholder": "Contraseña que te han compartido"
   },
@@ -138,7 +156,7 @@
     "dismiss": "Cerrar aviso"
   },
   "footer": {
-    "made_with": "Hecho con ❤️ por el dept. de Web"
+    "made_with": "Hecho con ❤️ por Unai G."
   },
   "ranks": {
     "placeholder": "Selecciona tu rango...",
@@ -171,5 +189,31 @@
     "vatis_name": "vATIS",
     "vatis_desc": "Herramienta para generar y emitir información ATIS digital en la red VATSIM.",
     "vatis_version": "Última versión"
+  },
+  "main": {
+    "euroscope_running": "EuroScope está abierto. Ciérralo antes de instalar los sectores para evitar errores o archivos corruptos.",
+    "invalid_sectors_folder": "La carpeta de sectores no es válida. Selecciona una carpeta existente antes de instalar.",
+    "asset_not_found": "No se encontró el archivo \"{{name}}\" en el release.",
+    "beta_wrong_password": "Contraseña BETA incorrecta.",
+    "request_failed": "Petición fallida: el servidor devolvió HTTP {{status}}.",
+    "request_timeout": "La petición tardó demasiado en responder. Comprueba tu conexión a internet.",
+    "download_failed": "Descarga fallida: el servidor devolvió HTTP {{status}}.",
+    "download_stalled": "La descarga se interrumpió por inactividad en la red. Comprueba tu conexión e inténtalo de nuevo.",
+    "url_not_allowed": "URL no permitida.",
+    "installer_url_not_allowed": "URL de instalación no permitida.",
+    "msiexec_failed": "El instalador de EuroScope terminó con el código {{code}}.",
+    "extra_no_stable_release": "No se encontró una versión estable de {{name}}.",
+    "extra_asset_not_found": "No se encontró el instalador de {{name}}.",
+    "select_euroscope_title": "Seleccionar EuroScope.exe",
+    "select_sectors_folder_title": "Seleccionar carpeta de sectores de EuroScope",
+    "close_during_install_title": "Instalación en curso",
+    "close_during_install_message": "¿Seguro que quieres cancelar la instalación?",
+    "close_during_install_detail": "Si cierras ahora, los sectores pueden quedar incompletos y tendrás que volver a instalarlos.",
+    "close_during_install_keep": "Seguir instalando",
+    "close_during_install_close": "Cerrar de todos modos",
+    "install_done_title": "Instalación completada",
+    "install_done_body": "Los sectores están listos. Vuelve a VSEDI para terminar.",
+    "install_error_title": "La instalación ha fallado",
+    "install_error_body": "Vuelve a VSEDI para ver el error y reintentarlo."
   }
 }

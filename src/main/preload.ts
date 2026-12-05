@@ -1,10 +1,16 @@
 // Disable no-unused-vars, broken for spread args
 /* eslint no-unused-vars: off */
-import { app, contextBridge, ipcRenderer, IpcRendererEvent } from 'electron';
-import type { InstallPayload } from '../renderer/models/install.types';
+import { contextBridge, ipcRenderer, IpcRendererEvent } from 'electron';
+import type {
+  EuroscopeInfo,
+  EuroscopeInstallProgress,
+  InstalledAiracs,
+  InstallPayload,
+  OperationResult,
+  SavedConfig,
+} from '../types/install.types';
 
 export type Channels =
-  | 'ipc-example'
   | 'install:progress'
   | 'euroscope:install:progress'
   | 'ultra:secret'
@@ -12,9 +18,6 @@ export type Channels =
 
 const electronHandler = {
   ipcRenderer: {
-    sendMessage(channel: Channels, ...args: unknown[]) {
-      ipcRenderer.send(channel, ...args);
-    },
     on(channel: Channels, func: (...args: unknown[]) => void) {
       const subscription = (_event: IpcRendererEvent, ...args: unknown[]) =>
         func(...args);
@@ -24,27 +27,33 @@ const electronHandler = {
         ipcRenderer.removeListener(channel, subscription);
       };
     },
-    once(channel: Channels, func: (...args: unknown[]) => void) {
-      ipcRenderer.once(channel, (_event, ...args) => func(...args));
-    },
   },
   dialog: {
     openFolder: (): Promise<string | null> =>
       ipcRenderer.invoke('dialog:openFolder'),
   },
   install: {
-    run: (payload: InstallPayload) =>
+    run: (payload: InstallPayload): Promise<OperationResult> =>
       ipcRenderer.invoke('install:run', payload),
   },
   config: {
-    load: (): Promise<Record<string, unknown>> =>
-      ipcRenderer.invoke('config:load'),
-    save: (data: Record<string, unknown>): Promise<void> =>
+    load: (): Promise<SavedConfig> => ipcRenderer.invoke('config:load'),
+    save: (data: Partial<SavedConfig>): Promise<void> =>
       ipcRenderer.invoke('config:save', data),
   },
   app: {
     close: () => ipcRenderer.send('app:close'),
+    setLanguage: (language: string) =>
+      ipcRenderer.send('app:setLanguage', language),
     isAdmin: (): Promise<boolean> => ipcRenderer.invoke('app:isAdmin'),
+    openLogFolder: (): Promise<OperationResult> =>
+      ipcRenderer.invoke('app:openLogFolder'),
+    setTaskbarProgress: (
+      value: number,
+      mode: 'normal' | 'paused' | 'error' = 'normal',
+    ) => ipcRenderer.send('app:setTaskbarProgress', value, mode),
+    installFinished: (success: boolean) =>
+      ipcRenderer.send('app:installFinished', success),
   },
   update: {
     onAvailable: (func: (info: unknown) => void) =>
@@ -59,19 +68,14 @@ const electronHandler = {
   },
   euroscope: {
     exists: (): Promise<boolean> => ipcRenderer.invoke('euroscope:exists'),
-    getInfo: (): Promise<{
-      installed: boolean;
-      exePath: string | null;
-      version: string | null;
-    }> => ipcRenderer.invoke('euroscope:getInfo'),
-    installMsi: (url: string): Promise<{ success: boolean; error?: string }> =>
+    getInfo: (): Promise<EuroscopeInfo> =>
+      ipcRenderer.invoke('euroscope:getInfo'),
+    installMsi: (url: string): Promise<OperationResult> =>
       ipcRenderer.invoke('euroscope:installMsi', url),
-    onInstallProgress: (
-      func: (data: { stage: string; percent: number }) => void,
-    ) => {
+    onInstallProgress: (func: (data: EuroscopeInstallProgress) => void) => {
       const handler = (
         _event: IpcRendererEvent,
-        data: { stage: string; percent: number },
+        data: EuroscopeInstallProgress,
       ) => func(data);
       ipcRenderer.on('euroscope:install:progress', handler);
       return () =>
@@ -88,12 +92,13 @@ const electronHandler = {
       ipcRenderer.invoke('http:getText', url),
   },
   airac: {
-    scan: (
-      folder: string,
-    ): Promise<Record<string, { date: string; cycle: string }[]>> =>
+    scan: (folder: string): Promise<InstalledAiracs> =>
       ipcRenderer.invoke('airac:scan', folder),
   },
-  getVersion: () => app.getVersion(),
+  sectors: {
+    openFolder: (): Promise<boolean> =>
+      ipcRenderer.invoke('sectors:openFolder'),
+  },
   ultraSecret: {
     onChange: (func: (enabled: boolean) => void) =>
       ipcRenderer.on('ultra:secret', (_event, enabled) =>

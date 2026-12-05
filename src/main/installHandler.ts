@@ -1,4 +1,4 @@
-import { spawn, execSync } from 'child_process';
+import { spawn } from 'child_process';
 import { app, IpcMainInvokeEvent, shell } from 'electron';
 import log from 'electron-log';
 import crypto from 'crypto';
@@ -7,20 +7,33 @@ import http from 'http';
 import https from 'https';
 import os from 'os';
 import path from 'path';
+import {
+  EUROSCOPE_VERSIONS,
+  FIRS,
+  NETWORK,
+  RELEASE,
+  STALE_SECTOR_FILES,
+} from '../const/app.config';
 import { EXTRAS } from '../const/extras.config';
+import { t } from './i18n';
+import { execFileAsync } from './util';
+import {
+  captureWindowPositions,
+  restoreWindowPositions,
+  type WindowPositions,
+} from './windowPositions';
 import { RATING_MAP } from '../const/ranks';
 import type {
+  InstalledAiracs,
   InstallPayload,
   InstallProgress,
-  InstallResult,
+  OperationResult,
   SavedConfig,
-} from './types/install.types';
-
-const GITHUB_API =
-  'https://api.github.com/repos/vatsimspain/Operaciones/releases/tags/vsedi';
+} from '../types/install.types';
+import type { FontSize } from '../const/fontSize';
 
 // Hidden BETA channel: same release as the public one, just an extra asset
-// ("beta_install.zip.enc") sitting alongside data_install.zip/data_update.zip,
+// (RELEASE.assets.beta) sitting alongside the install/update packages,
 // encrypted with AES-256-GCM (see scripts/encrypt-beta-package.js). The
 // password typed into the hidden "Modo BETA" field is never stored
 // anywhere — it's only ever used to attempt a decrypt, which fails cleanly
@@ -47,13 +60,15 @@ installLog.transports.file.fileName = 'vsedi-log.log';
 // Reset on every app launch so the file only ever holds the current session.
 installLog.transports.file.getFile().clear();
 
-export async function openLogFile(): Promise<{
-  success: boolean;
-  error?: string;
-}> {
+export async function openLogFolder(): Promise<OperationResult> {
   try {
     const logPath = installLog.transports.file.getFile().path;
-    const openError = await shell.openPath(logPath);
+    if (fs.existsSync(logPath)) {
+      // Opens the folder with the log file already selected.
+      shell.showItemInFolder(logPath);
+      return { success: true };
+    }
+    const openError = await shell.openPath(path.dirname(logPath));
     if (openError) throw new Error(openError);
     return { success: true };
   } catch (err) {
@@ -64,14 +79,14 @@ export async function openLogFile(): Promise<{
 // Checks whether EuroScope.exe is currently running. Used both to fail fast
 // from runInstall() and to let the renderer warn the user before it even
 // attempts to write sector files EuroScope may have open/locked.
-export function isEuroscopeRunning(): boolean {
+export async function isEuroscopeRunning(): Promise<boolean> {
   try {
-    const out = execSync('tasklist /FI "IMAGENAME eq EuroScope.exe" /NH', {
-      encoding: 'utf8',
-      timeout: 3000,
-      windowsHide: true,
-    });
-    return /euroscope\.exe/i.test(out);
+    const { stdout } = await execFileAsync(
+      'tasklist',
+      ['/FI', 'IMAGENAME eq EuroScope.exe', '/NH'],
+      { encoding: 'utf8', timeout: 3000, windowsHide: true },
+    );
+    return /euroscope\.exe/i.test(stdout);
   } catch {
     // If tasklist itself fails for some reason, don't block the install on it.
     return false;
@@ -121,8 +136,10 @@ export function saveConfig(
 export function get(url: string): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const mod = url.startsWith('https') ? https : http;
-    mod
-      .get(url, { headers: { 'User-Agent': 'vsedi-installer' } }, (res) => {
+    const req = mod.get(
+      url,
+      { headers: { 'User-Agent': NETWORK.userAgent } },
+      (res) => {
         if (
           res.statusCode &&
           res.statusCode >= 300 &&
@@ -134,17 +151,19 @@ export function get(url: string): Promise<Buffer> {
         if (!res.statusCode || res.statusCode < 200 || res.statusCode >= 300) {
           res.resume();
           return reject(
-            new Error(
-              `Petición fallida: servidor devolvió HTTP ${res.statusCode ?? 'desconocido'}`,
-            ),
+            new Error(t('request_failed', { status: res.statusCode ?? '?' })),
           );
         }
         const chunks: Buffer[] = [];
         res.on('data', (c: Buffer) => chunks.push(c));
         res.on('end', () => resolve(Buffer.concat(chunks)));
         res.on('error', reject);
-      })
-      .on('error', reject);
+      },
+    );
+    req.setTimeout(NETWORK.requestTimeoutMs, () => {
+      req.destroy(new Error(t('request_timeout')));
+    });
+    req.on('error', reject);
   });
 }
 
@@ -153,11 +172,11 @@ export function get(url: string): Promise<Buffer> {
 // a channel that has nothing to install.
 export async function isBetaChannelAvailable(): Promise<boolean> {
   try {
-    const raw = await get(GITHUB_API);
+    const raw = await get(RELEASE.apiUrl);
     const release = JSON.parse(raw.toString()) as {
       assets: { name: string }[];
     };
-    return release.assets.some((a) => a.name === 'beta_install.zip.enc');
+    return release.assets.some((a) => a.name === RELEASE.assets.beta);
   } catch {
     return false;
   }
@@ -170,24 +189,35 @@ export function downloadWithProgress(
 ): Promise<void> {
   return new Promise((resolve, reject) => {
     const mod = url.startsWith('https') ? https : http;
-    mod
-      .get(url, { headers: { 'User-Agent': 'vsedi-installer' } }, (res) => {
+    let idleTimer: ReturnType<typeof setTimeout> | null = null;
+    const clearIdleTimer = () => {
+      if (idleTimer) clearTimeout(idleTimer);
+      idleTimer = null;
+    };
+    const armIdleTimer = (onTimeout: () => void): void => {
+      clearIdleTimer();
+      idleTimer = setTimeout(onTimeout, NETWORK.downloadIdleTimeoutMs);
+    };
+    const req = mod.get(
+      url,
+      { headers: { 'User-Agent': NETWORK.userAgent } },
+      (res) => {
         if (
           res.statusCode &&
           res.statusCode >= 300 &&
           res.statusCode < 400 &&
           res.headers.location
         ) {
+          clearIdleTimer();
           return resolve(
             downloadWithProgress(res.headers.location, dest, onProgress),
           );
         }
         if (!res.statusCode || res.statusCode < 200 || res.statusCode >= 300) {
           res.resume();
+          clearIdleTimer();
           return reject(
-            new Error(
-              `Descarga fallida: servidor devolvió HTTP ${res.statusCode ?? 'desconocido'}`,
-            ),
+            new Error(t('download_failed', { status: res.statusCode ?? '?' })),
           );
         }
         const total = parseInt(res.headers['content-length'] ?? '0', 10);
@@ -197,12 +227,22 @@ export function downloadWithProgress(
           file = fs.createWriteStream(dest);
         } catch (err) {
           res.resume();
+          clearIdleTimer();
           return reject(err);
         }
         let errored = false;
+        const onIdleTimeout = () => {
+          if (!errored) {
+            errored = true;
+            file.destroy();
+            reject(new Error(t('download_stalled')));
+          }
+        };
+        armIdleTimer(onIdleTimeout);
         res.on('data', (chunk: Buffer) => {
           received += chunk.length;
           if (total > 0) onProgress(Math.round((received / total) * 100));
+          armIdleTimer(onIdleTimeout);
           file.write(chunk, (writeErr) => {
             if (writeErr && !errored) {
               errored = true;
@@ -212,17 +252,23 @@ export function downloadWithProgress(
           });
         });
         res.on('end', () => {
+          clearIdleTimer();
           if (!errored) file.end(() => resolve());
         });
         res.on('error', (err) => {
+          clearIdleTimer();
           if (!errored) {
             errored = true;
             file.destroy();
             reject(err);
           }
         });
-      })
-      .on('error', reject);
+      },
+    );
+    req.on('error', (err) => {
+      clearIdleTimer();
+      reject(err);
+    });
   });
 }
 
@@ -364,19 +410,46 @@ async function mkdirSafe(dir: string): Promise<void> {
   }
 }
 
-// Opens a downloaded .ttf with its default handler (Windows' own font
-// preview dialog), so the user installs it via the "Instalar" button. This
-// hands the actual copy+registry work to Windows itself instead of a
-// hand-rolled PowerShell Copy-Item, which was unreliable: Windows' font
-// cache service briefly locks a font file right after it's registered, so a
-// silent reinstall/update could silently no-op.
-// Uses Start-Process -Wait (instead of shell.openPath) so this blocks until
-// the user closes that window, keeping multiple font extras sequential
-// instead of popping every preview window open at once.
-async function installFont(fontPath: string): Promise<void> {
-  installLog.info(`Opening font installer for "${path.basename(fontPath)}"...`);
-  const cmd = `Start-Process -FilePath '${fontPath.replace(/'/g, "''")}' -Wait`;
-  await runPowerShell(cmd);
+async function installFont(fontPath: string, baseName: string): Promise<void> {
+  const safeBaseName = baseName.replace(/[^a-z0-9_-]/gi, '_');
+  installLog.info(`Installing font "${safeBaseName}" silently...`);
+  const output = await new Promise<string>((resolve, reject) => {
+    const ps = spawn(
+      'powershell',
+      [
+        '-NoProfile',
+        '-NonInteractive',
+        '-ExecutionPolicy',
+        'Bypass',
+        '-File',
+        path.join(getAssetsPath(), 'scripts', 'install-font.ps1'),
+        '-FontPath',
+        fontPath,
+        '-BaseName',
+        safeBaseName,
+      ],
+      { windowsHide: true },
+    );
+    let out = '';
+    ps.stdout.on('data', (d: Buffer) => {
+      out += d.toString();
+    });
+    ps.stderr.on('data', (d: Buffer) => {
+      out += d.toString();
+    });
+    ps.on('error', reject);
+    ps.on('close', (code) => {
+      if (code === 0) resolve(out.trim());
+      else
+        reject(
+          new Error(out.trim() || `Font install exited with code ${code}`),
+        );
+    });
+  });
+  output
+    .split(/\r?\n/)
+    .filter(Boolean)
+    .forEach((line) => installLog.info(`[font ${safeBaseName}] ${line}`));
 }
 
 function runSilentInstaller(exePath: string, args: string[]): Promise<void> {
@@ -397,6 +470,50 @@ function runSilentInstaller(exePath: string, args: string[]): Promise<void> {
   });
 }
 
+const TEMP_FILE_PREFIX = 'vsedi-';
+const TEMP_FILE_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+
+function getSystemTempDir(): string {
+  return path.join(process.env.SystemRoot || 'C:\\Windows', 'Temp');
+}
+
+export async function cleanupStaleTempFiles(): Promise<void> {
+  const cutoff = Date.now() - TEMP_FILE_MAX_AGE_MS;
+  const dirs = Array.from(new Set([os.tmpdir(), getSystemTempDir()]));
+  const removed = await Promise.all(
+    dirs.map(async (dir) => {
+      let names: string[];
+      try {
+        names = await fs.promises.readdir(dir);
+      } catch {
+        return [];
+      }
+      const results = await Promise.all(
+        names
+          .filter((name) => name.startsWith(TEMP_FILE_PREFIX))
+          .map(async (name) => {
+            const entry = path.join(dir, name);
+            try {
+              const stat = await fs.promises.lstat(entry);
+              if (stat.isSymbolicLink() || stat.mtimeMs > cutoff) return null;
+              await fs.promises.rm(entry, { recursive: true, force: true });
+              return entry;
+            } catch {
+              return null;
+            }
+          }),
+      );
+      return results.filter((entry): entry is string => entry !== null);
+    }),
+  );
+  const all = removed.flat();
+  if (all.length > 0) {
+    installLog.info(
+      `Removed ${all.length} stale temp item(s): ${all.join(', ')}`,
+    );
+  }
+}
+
 export async function extractZip(
   zipPath: string,
   destPath: string,
@@ -405,11 +522,9 @@ export async function extractZip(
   // under the user profile) so its path never contains accented/non-ASCII
   // username characters — Windows PowerShell 5.1 (.NET Framework) can fail to
   // resolve such paths for cmdlets like Remove-Item on some machines.
-  const systemTempDir = path.join(
-    process.env.SystemRoot || 'C:\\Windows',
-    'Temp',
+  const tmpDir = fs.mkdtempSync(
+    path.join(getSystemTempDir(), TEMP_FILE_PREFIX),
   );
-  const tmpDir = fs.mkdtempSync(path.join(systemTempDir, 'vsedi-'));
   const cmd = [
     `$tmp = '${tmpDir.replace(/'/g, "''")}'`,
     `$dest = '${destPath.replace(/'/g, "''")}'`,
@@ -450,9 +565,11 @@ function formatBackupTimestamp(date: Date): string {
   );
 }
 
-const STALE_PRF_NAMES = new Set(['lecb.prf', 'lecm.prf', 'gccc.prf']);
-const STALE_FILE_PREFIXES = ['lexx', 'lecm', 'lecb', 'gccc'];
-const STALE_FILE_EXTENSIONS = new Set(['.sct', '.ese', '.rwy']);
+const STALE_PRF_NAMES = new Set(FIRS.map((fir) => `${fir.toLowerCase()}.prf`));
+const STALE_FILE_PREFIXES = [...FIRS, ...STALE_SECTOR_FILES.extraPrefixes].map(
+  (prefix) => prefix.toLowerCase(),
+);
+const STALE_FILE_EXTENSIONS = new Set(STALE_SECTOR_FILES.extensions);
 
 function isStaleSectorFile(fileName: string): boolean {
   const lower = fileName.toLowerCase();
@@ -475,8 +592,8 @@ function findStaleSectorFiles(dir: string): string[] {
 
 // Zips the whole sectors folder into "VSEDI_Backup_<timestamp>.zip" inside that
 // same folder, then deletes the stale per-sector files left over by previous
-// installs (.prf for LECB/LECM/GCCC, and .sct/.ese/.rwy starting with
-// LEXX/LECM/LECB/GCCC) so the new release doesn't end up next to outdated ones.
+// installs (see FIRS and STALE_SECTOR_FILES in app.config.ts) so the new
+// release doesn't end up next to outdated ones.
 async function backupAndCleanSectorsFolder(folder: string): Promise<void> {
   const zipName = `VSEDI_Backup_${formatBackupTimestamp(new Date())}.zip`;
   const destZip = path.join(folder, zipName);
@@ -503,7 +620,7 @@ async function backupAndCleanSectorsFolder(folder: string): Promise<void> {
   }
 }
 
-const FONT_SIZE_VALUES: Record<'small' | 'medium' | 'large', string> = {
+const FONT_SIZE_VALUES: Record<FontSize, string> = {
   small: '3.0',
   medium: '3.5',
   large: '4.0',
@@ -531,7 +648,7 @@ function findSymbologyFiles(dir: string): string[] {
 
 async function patchSymbologyFontSize(
   folder: string,
-  fontSize: 'small' | 'medium' | 'large',
+  fontSize: FontSize,
 ): Promise<void> {
   const sizeValue = FONT_SIZE_VALUES[fontSize];
   if (!sizeValue) return;
@@ -576,7 +693,6 @@ async function patchPrfFiles(
   cid: string,
   password: string,
   rank: string,
-  hoppieCode: string,
 ): Promise<void> {
   // Without both credentials there's nothing meaningful to inject, so leave
   // the .prf files exactly as they shipped instead of writing empty values.
@@ -607,14 +723,12 @@ async function patchPrfFiles(
   }
 }
 
-const HOPPIE_SECTORS = ['LECM', 'LECB', 'GCCC'];
-
 async function createHoppieFiles(
   folder: string,
   hoppieCode: string,
 ): Promise<void> {
   if (!hoppieCode) return;
-  for (const sector of HOPPIE_SECTORS) {
+  for (const sector of FIRS) {
     const dir = path.join(folder, sector, 'Plugins', 'TopSky');
     await mkdirSafe(dir);
     await writeFileSafe(
@@ -627,12 +741,17 @@ async function createHoppieFiles(
 
 export async function installEuroscopeMsi(
   event: IpcMainInvokeEvent,
-  url: string,
-): Promise<{ success: boolean; error?: string }> {
+  url: unknown,
+): Promise<OperationResult> {
+  const version = EUROSCOPE_VERSIONS.find((v) => v.url === url);
+  if (!version) {
+    installLog.warn(`Blocked EuroScope install from a non-allowed URL: ${url}`);
+    return { success: false, error: t('installer_url_not_allowed') };
+  }
   const tmpPath = path.join(os.tmpdir(), `vsedi-euroscope-${Date.now()}.msi`);
-  installLog.info('Starting EuroScope installation...');
+  installLog.info(`Starting EuroScope ${version.version} installation...`);
   try {
-    await downloadWithProgress(url, tmpPath, (pct) => {
+    await downloadWithProgress(version.url, tmpPath, (pct) => {
       event.sender.send('euroscope:install:progress', {
         stage: 'downloading',
         percent: pct,
@@ -648,7 +767,7 @@ export async function installEuroscopeMsi(
         // 0=success, 1602=user cancelled, 3010=success+reboot required
         if (code === 0 || code === 1602 || code === 3010 || code === null)
           resolve();
-        else reject(new Error(`msiexec salió con código ${code}`));
+        else reject(new Error(t('msiexec_failed', { code: String(code) })));
       });
       proc.on('error', reject);
     });
@@ -668,12 +787,7 @@ export async function installEuroscopeMsi(
   }
 }
 
-type AiracFileEntry = { date: string; cycle: string };
-
-function scanAiracsInDir(
-  dir: string,
-  result: Record<string, AiracFileEntry[]>,
-): void {
+function scanAiracsInDir(dir: string, result: InstalledAiracs): void {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
@@ -698,8 +812,8 @@ function scanAiracsInDir(
 export function scanInstalledAiracs(
   _event: IpcMainInvokeEvent,
   sectorsFolder: string,
-): Record<string, AiracFileEntry[]> {
-  const result: Record<string, AiracFileEntry[]> = {};
+): InstalledAiracs {
+  const result: InstalledAiracs = {};
   try {
     if (sectorsFolder && fs.existsSync(sectorsFolder))
       scanAiracsInDir(sectorsFolder, result);
@@ -712,10 +826,11 @@ export function scanInstalledAiracs(
 export async function runInstall(
   event: IpcMainInvokeEvent,
   payload: InstallPayload,
-): Promise<InstallResult> {
+): Promise<OperationResult> {
   const {
     overwriteSettings,
     backupAndCleanSectors,
+    keepWindowPositions,
     destFolder,
     name,
     cid,
@@ -728,9 +843,8 @@ export async function runInstall(
   const send = (progress: InstallProgress) =>
     event.sender.send('install:progress', progress);
 
-  if (isEuroscopeRunning()) {
-    const msg =
-      'EuroScope está abierto. Ciérralo antes de instalar los sectores para evitar errores o archivos corruptos.';
+  if (await isEuroscopeRunning()) {
+    const msg = t('euroscope_running');
     installLog.warn(msg);
     return { success: false, error: msg };
   }
@@ -745,8 +859,7 @@ export async function runInstall(
     destIsDirectory = false;
   }
   if (!destIsDirectory) {
-    const msg =
-      'La carpeta de sectores no es válida. Selecciona una carpeta existente antes de instalar.';
+    const msg = t('invalid_sectors_folder');
     installLog.warn(msg);
     return { success: false, error: msg };
   }
@@ -768,19 +881,18 @@ export async function runInstall(
     // 1. Fetch release metadata
     send({ stage: 'fetching', percent: 0 });
     installLog.info(`Fetching ${isBeta ? 'BETA ' : ''}release from GitHub...`);
-    const raw = await get(GITHUB_API);
+    const raw = await get(RELEASE.apiUrl);
     const release = JSON.parse(raw.toString()) as {
       assets: { name: string; browser_download_url: string }[];
     };
 
     const assetName = isBeta
-      ? 'beta_install.zip.enc'
+      ? RELEASE.assets.beta
       : overwriteSettings
-        ? 'data_install.zip'
-        : 'data_update.zip';
+        ? RELEASE.assets.install
+        : RELEASE.assets.update;
     const asset = release.assets.find((a) => a.name === assetName);
-    if (!asset)
-      throw new Error(`No se encontró el asset "${assetName}" en el release.`);
+    if (!asset) throw new Error(t('asset_not_found', { name: assetName }));
 
     // 2. Download (BETA assets land in a .enc temp file first, then get
     // decrypted into the same tmpPath the normal channel downloads straight
@@ -805,7 +917,7 @@ export async function runInstall(
           betaPassword as string,
         );
       } catch {
-        throw new Error('Contraseña BETA incorrecta.');
+        throw new Error(t('beta_wrong_password'));
       } finally {
         try {
           fs.unlinkSync(downloadDest);
@@ -814,6 +926,29 @@ export async function runInstall(
         }
       }
       fs.writeFileSync(tmpPath, decrypted);
+    }
+
+    // Read the current window positions before anything gets overwritten, and
+    // keep a copy on disk in case the install fails halfway through.
+    let windowPositions: WindowPositions | null = null;
+    if (keepWindowPositions) {
+      try {
+        windowPositions = captureWindowPositions(destFolder);
+        fs.writeFileSync(
+          path.join(app.getPath('userData'), 'window-positions.json'),
+          JSON.stringify(windowPositions, null, 2),
+          'utf8',
+        );
+        installLog.info(
+          `Saved window positions from ${Object.keys(windowPositions).length} file(s).`,
+        );
+      } catch (positionsErr) {
+        installLog.warn(
+          'Could not read window positions, they will not be kept.',
+          (positionsErr as Error).message,
+        );
+        windowPositions = null;
+      }
     }
 
     // 3. Backup + clean stale sector files (opt-in, runs before extraction so
@@ -839,9 +974,25 @@ export async function runInstall(
     installLog.info(`Extracting package to "${destFolder}"...`);
     await extractZip(tmpPath, destFolder);
 
+    if (windowPositions) {
+      try {
+        const restored = await restoreWindowPositions(
+          destFolder,
+          windowPositions,
+          (filePath, content) => writeFileSafe(filePath, content, 'latin1'),
+        );
+        installLog.info(`Restored ${restored} window position setting(s).`);
+      } catch (positionsErr) {
+        installLog.warn(
+          'Could not restore window positions.',
+          (positionsErr as Error).message,
+        );
+      }
+    }
+
     // 5. Patch .prf files with user credentials (retries elevated on EACCES/EPERM)
     installLog.info('Applying credentials to .prf files...');
-    await patchPrfFiles(destFolder, name, cid, password, rank, hoppieCode);
+    await patchPrfFiles(destFolder, name, cid, password, rank);
     installLog.info('Writing Hoppie configuration...');
     await createHoppieFiles(destFolder, hoppieCode);
     installLog.info(`Adjusting font size (${fontSize})...`);
@@ -864,6 +1015,7 @@ export async function runInstall(
       fontSize,
       sectorsFolder: destFolder,
       overwriteSettings,
+      keepWindowPositions,
     });
 
     // 8. Install selected extras (independently, failures don't abort the rest).
@@ -899,7 +1051,7 @@ export async function runInstall(
             );
             if (!fontAsset)
               throw new Error(
-                `No se encontró el asset "${extraConfig.assetName}" en el release.`,
+                t('asset_not_found', { name: extraConfig.assetName }),
               );
             const fontTmp = path.join(
               os.tmpdir(),
@@ -911,7 +1063,10 @@ export async function runInstall(
               () => {},
             );
             try {
-              await installFont(fontTmp);
+              await installFont(
+                fontTmp,
+                path.parse(extraConfig.assetName).name,
+              );
             } finally {
               try {
                 fs.unlinkSync(fontTmp);
@@ -922,6 +1077,7 @@ export async function runInstall(
           } else if (extraConfig.source === 'font-local') {
             await installFont(
               path.join(getAssetsPath(), extraConfig.assetPath),
+              path.parse(extraConfig.assetPath).name,
             );
           } else if (extraConfig.source === 'local') {
             await runSilentInstaller(
@@ -954,7 +1110,7 @@ export async function runInstall(
                 );
                 if (!stable)
                   throw new Error(
-                    `No se encontró versión estable para ${extraConfig.name}`,
+                    t('extra_no_stable_release', { name: extraConfig.name }),
                   );
                 installLog.info(
                   `Resolved "${extraConfig.name}" latest stable release: ${stable.tag_name}.`,
@@ -972,7 +1128,9 @@ export async function runInstall(
                 extraConfig.assetPattern.test(a.name),
               );
               if (!extraAsset)
-                throw new Error(`Asset no encontrado para ${extraConfig.name}`);
+                throw new Error(
+                  t('extra_asset_not_found', { name: extraConfig.name }),
+                );
               downloadUrl = extraAsset.browser_download_url;
             } else {
               downloadUrl = extraConfig.downloadUrl;

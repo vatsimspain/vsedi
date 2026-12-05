@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { EXTRAS } from '../../const/extras.config';
 import type { WizardFormData, WizardStep } from '../models/wizard.types';
 
@@ -16,6 +16,7 @@ const DEFAULT_FORM: WizardFormData = {
   // box in ConfigStepView flips this to false to use data_update.zip instead.
   overwriteSettings: true,
   backupAndCleanSectors: true,
+  keepWindowPositions: true,
   extras: MANDATORY_EXTRAS,
   betaPassword: '',
 };
@@ -27,8 +28,7 @@ export function useWizardController(steps: WizardStep[]) {
   useEffect(() => {
     window.electron.config
       .load()
-      .then((saved) => {
-        const s = saved as Partial<WizardFormData>;
+      .then((s) => {
         setFormDataState((prev) => ({
           ...prev,
           ...(s.cid != null && { cid: s.cid }),
@@ -40,6 +40,9 @@ export function useWizardController(steps: WizardStep[]) {
           ...(s.sectorsFolder != null && { sectorsFolder: s.sectorsFolder }),
           ...(s.overwriteSettings != null && {
             overwriteSettings: s.overwriteSettings,
+          }),
+          ...(s.keepWindowPositions != null && {
+            keepWindowPositions: s.keepWindowPositions,
           }),
         }));
       })
@@ -54,15 +57,42 @@ export function useWizardController(steps: WizardStep[]) {
       const next = Math.min(s + 1, steps.length - 1);
       // Save form data when leaving the config step (index 3)
       if (s === 3) {
-        window.electron.config
-          .save(formData as unknown as Record<string, unknown>)
-          .catch(() => {});
+        window.electron.config.save(formData).catch(() => {});
       }
       return next;
     });
   };
 
-  const goBack = () => setCurrentStep((s) => Math.max(s - 1, 0));
+  const jumpRef = useRef<{ from: number; to: number } | null>(null);
 
-  return { currentStep, formData, setFormData, goNext, goBack };
+  const goTo = (stepId: string) => {
+    const target = steps.findIndex((step) => step.id === stepId);
+    if (target === -1) return;
+    jumpRef.current = { from: currentStep, to: target };
+    setCurrentStep(target);
+  };
+
+  const goBack = () => {
+    const jump = jumpRef.current;
+    jumpRef.current = null;
+    setCurrentStep((s) =>
+      jump && jump.to === s ? jump.from : Math.max(s - 1, 0),
+    );
+  };
+
+  const goToStep = (index: number) => {
+    if (index < 0 || index >= currentStep) return;
+    jumpRef.current = null;
+    setCurrentStep(index);
+  };
+
+  return {
+    currentStep,
+    formData,
+    setFormData,
+    goNext,
+    goBack,
+    goTo,
+    goToStep,
+  };
 }

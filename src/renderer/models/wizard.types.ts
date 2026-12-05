@@ -1,4 +1,5 @@
 import type React from 'react';
+import type { FontSize } from '../../const/fontSize';
 
 export interface WizardFormData {
   cid: string;
@@ -6,10 +7,11 @@ export interface WizardFormData {
   name: string;
   hoppieCode: string;
   rank: string;
-  fontSize: 'small' | 'medium' | 'large';
+  fontSize: FontSize;
   sectorsFolder: string;
   overwriteSettings: boolean;
   backupAndCleanSectors: boolean;
+  keepWindowPositions: boolean;
   extras: string[];
   betaPassword: string;
 }
@@ -19,6 +21,7 @@ export interface StepProps {
   setFormData: (data: Partial<WizardFormData>) => void;
   onNext: () => void;
   onBack: () => void;
+  goTo: (stepId: string) => void;
   isFirst: boolean;
   isLast: boolean;
   ultraSecret?: boolean;

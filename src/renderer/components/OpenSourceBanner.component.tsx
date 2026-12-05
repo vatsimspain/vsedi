@@ -1,42 +1,46 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { CONTACT, LINKS, STORAGE_KEYS } from '../../const/app.config';
 import { GitHubIcon } from '../icons/GitHub.icon';
 import { CloseIcon } from '../icons/Close.icon';
 
-const STORAGE_KEY = 'vsedi_opensource_dismissed';
+const APP_VERSION: string = require('../../../package.json').version || 'Local';
 
 export default function OpenSourceBanner() {
   const { t } = useTranslation();
   const [dismissed, setDismissed] = useState(
-    () => localStorage.getItem(STORAGE_KEY) === 'true',
+    () =>
+      localStorage.getItem(STORAGE_KEYS.openSourceDismissedVersion) ===
+      APP_VERSION,
   );
 
   if (dismissed) return null;
 
   const handleDismiss = () => {
-    localStorage.setItem(STORAGE_KEY, 'true');
+    localStorage.setItem(STORAGE_KEYS.openSourceDismissedVersion, APP_VERSION);
+    localStorage.removeItem('vsedi_opensource_dismissed');
     setDismissed(true);
   };
 
   return (
-    <div className="fixed bottom-14 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-4 py-2.5 bg-slate-800/90 backdrop-blur-sm text-white text-xs rounded-lg shadow-xl border border-slate-600/50 max-w-lg w-full mx-4">
+    <div className="fixed z-50 flex items-center w-full max-w-lg gap-3 px-4 py-3 mx-4 text-xs text-white -translate-x-1/2 shadow-2xl bottom-14 left-1/2 bg-zinc-900/95 backdrop-blur-sm rounded-xl shadow-black/50">
       <GitHubIcon />
-      <p className="flex-1 leading-relaxed text-slate-200">
+      <p className="flex-1 leading-relaxed text-zinc-300">
         {t('opensource.text_pre')}{' '}
         <a
-          href="https://github.com/vatsimspain/vsedi"
+          href={LINKS.githubRepo}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-white underline hover:text-slate-300"
+          className="text-white underline hover:text-zinc-300"
         >
           {t('opensource.link_label')}
         </a>
         {t('opensource.text_mid')}{' '}
         <a
-          href="mailto:operaciones@vatsimspain.es"
-          className="text-white underline hover:text-slate-300"
+          href={`mailto:${CONTACT.operations}`}
+          className="text-white underline hover:text-zinc-300"
         >
-          operaciones@vatsimspain.es
+          {CONTACT.operations}
         </a>
         .
       </p>
@@ -44,7 +48,7 @@ export default function OpenSourceBanner() {
         type="button"
         onClick={handleDismiss}
         aria-label={t('opensource.dismiss')}
-        className="transition-colors shrink-0 text-slate-400 hover:text-white"
+        className="p-1 transition-colors rounded-md shrink-0 text-zinc-400 hover:text-white hover:bg-white/5 [&_svg]:size-4"
       >
         <CloseIcon />
       </button>
