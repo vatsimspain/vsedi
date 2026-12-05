@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import ReactMarkdown from 'react-markdown';
+import ReactMarkdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { ArrowRightIcon } from '../../icons/ArrowRight.icon';
 import type { StepProps } from '../../models/wizard.types';
@@ -12,39 +12,39 @@ import {
   StepLayout,
 } from '../../components/ui';
 
-const MD_COMPONENTS = {
-  h1: ({ children }: { children: React.ReactNode }) => (
+const MD_COMPONENTS: Components = {
+  h1: ({ children }) => (
     <h1 className="mt-4 mb-2 text-xl font-bold text-zinc-100 first:mt-0">
       {children}
     </h1>
   ),
-  h2: ({ children }: { children: React.ReactNode }) => (
+  h2: ({ children }) => (
     <h2 className="mt-4 mb-2 text-lg font-semibold text-zinc-100 first:mt-0">
       {children}
     </h2>
   ),
-  h3: ({ children }: { children: React.ReactNode }) => (
+  h3: ({ children }) => (
     <h3 className="mt-3 mb-1 text-base font-semibold text-zinc-200">
       {children}
     </h3>
   ),
-  p: ({ children }: { children: React.ReactNode }) => (
+  p: ({ children }) => (
     <p className="mb-3 last:mb-0">{children}</p>
   ),
-  ul: ({ children }: { children: React.ReactNode }) => (
+  ul: ({ children }) => (
     <ul className="mb-3 space-y-1 list-disc list-inside text-zinc-300">
       {children}
     </ul>
   ),
-  ol: ({ children }: { children: React.ReactNode }) => (
+  ol: ({ children }) => (
     <ol className="mb-3 space-y-1 list-decimal list-inside text-zinc-300">
       {children}
     </ol>
   ),
-  li: ({ children }: { children: React.ReactNode }) => (
+  li: ({ children }) => (
     <li className="leading-relaxed">{children}</li>
   ),
-  a: ({ href, children }: { href?: string; children: React.ReactNode }) => (
+  a: ({ href, children }) => (
     <a
       href={href}
       className="underline text-sky-400 hover:text-sky-300"
@@ -54,10 +54,10 @@ const MD_COMPONENTS = {
       {children}
     </a>
   ),
-  strong: ({ children }: { children: React.ReactNode }) => (
+  strong: ({ children }) => (
     <strong className="font-semibold text-zinc-100">{children}</strong>
   ),
-  code: ({ children }: { children: React.ReactNode }) => (
+  code: ({ children }) => (
     <code className="bg-zinc-800 text-zinc-300 px-1 py-0.5 rounded text-xs font-mono">
       {children}
     </code>
