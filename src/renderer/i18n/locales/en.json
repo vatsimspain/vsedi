@@ -27,7 +27,9 @@
     "notInstalled": "Not installed",
     "noData": "No data",
     "lastSectorsFolder": "Last sectors folder",
-    "openSectorsFolder": "Open folder"
+    "openSectorsFolder": "Open folder",
+    "quickUpdate": "Update with my settings",
+    "quickUpdateHint": "Install the latest version into {{folder}} with your saved settings, skipping the wizard."
   },
   "changelog": {
     "title": "Changelog",

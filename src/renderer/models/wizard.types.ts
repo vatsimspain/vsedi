@@ -20,6 +20,7 @@ export interface StepProps {
   setFormData: (data: Partial<WizardFormData>) => void;
   onNext: () => void;
   onBack: () => void;
+  goTo: (stepId: string) => void;
   isFirst: boolean;
   isLast: boolean;
   ultraSecret?: boolean;

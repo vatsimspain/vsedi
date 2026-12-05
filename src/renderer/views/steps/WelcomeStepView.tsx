@@ -8,6 +8,7 @@ import type {
 } from '../../../types/install.types';
 import { FIRS, RELEASE } from '../../../const/app.config';
 import { ArrowRightIcon } from '../../icons/ArrowRight.icon';
+import { RefreshIcon } from '../../icons/Refresh.icon';
 import {
   Button,
   Dot,
@@ -35,19 +36,21 @@ function latestEntry(
   );
 }
 
-export default function WelcomeStepView({ onNext }: StepProps) {
+export default function WelcomeStepView({ onNext, goTo }: StepProps) {
   const { t } = useTranslation();
   const [githubAiracs, setGithubAiracs] = useState<AiracEntry[] | null>(null);
   const [airacError, setAiracError] = useState(false);
   const [installedAiracs, setInstalledAiracs] = useState<InstalledAiracs>({});
   const [sectorsFolder, setSectorsFolder] = useState<string | null>(null);
   const [name, setName] = useState<string | null>(null);
+  const [hasSavedAccount, setHasSavedAccount] = useState(false);
 
   useEffect(() => {
     window.electron.config
       .load()
       .then(async (c) => {
         setName(c.name ?? null);
+        setHasSavedAccount(!!c.cid);
         const folder = c.sectorsFolder ?? null;
         setSectorsFolder(folder);
         if (folder) {
@@ -85,6 +88,11 @@ export default function WelcomeStepView({ onNext }: StepProps) {
     })();
   }, []);
 
+  const canQuickUpdate =
+    hasSavedAccount &&
+    !!sectorsFolder &&
+    Object.values(installedAiracs).some((entries) => entries.length > 0);
+
   return (
     <StepLayout
       title={name ? t('welcome.titleWithName', { name }) : t('welcome.title')}
@@ -109,6 +117,16 @@ export default function WelcomeStepView({ onNext }: StepProps) {
             )
           }
         >
+          {canQuickUpdate && (
+            <Button
+              variant="ghost"
+              onClick={() => goTo('install')}
+              title={t('welcome.quickUpdateHint', { folder: sectorsFolder })}
+            >
+              <RefreshIcon />
+              {t('welcome.quickUpdate')}
+            </Button>
+          )}
           <Button variant="primary" onClick={onNext}>
             {t('nav.start')}
             <ArrowRightIcon />

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { EXTRAS } from '../../const/extras.config';
 import type { WizardFormData, WizardStep } from '../models/wizard.types';
 
@@ -59,7 +59,22 @@ export function useWizardController(steps: WizardStep[]) {
     });
   };
 
-  const goBack = () => setCurrentStep((s) => Math.max(s - 1, 0));
+  const jumpRef = useRef<{ from: number; to: number } | null>(null);
 
-  return { currentStep, formData, setFormData, goNext, goBack };
+  const goTo = (stepId: string) => {
+    const target = steps.findIndex((step) => step.id === stepId);
+    if (target === -1) return;
+    jumpRef.current = { from: currentStep, to: target };
+    setCurrentStep(target);
+  };
+
+  const goBack = () => {
+    const jump = jumpRef.current;
+    jumpRef.current = null;
+    setCurrentStep((s) =>
+      jump && jump.to === s ? jump.from : Math.max(s - 1, 0),
+    );
+  };
+
+  return { currentStep, formData, setFormData, goNext, goBack, goTo };
 }

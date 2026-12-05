@@ -23,7 +23,7 @@ export default function Wizard() {
     { id: 'final', title: t('steps.final'), component: FinalStepView },
   ];
 
-  const { currentStep, formData, setFormData, goNext, goBack } =
+  const { currentStep, formData, setFormData, goNext, goBack, goTo } =
     useWizardController(STEPS);
 
   return (
@@ -35,6 +35,7 @@ export default function Wizard() {
         setFormData,
         onNext: goNext,
         onBack: goBack,
+        goTo,
         isFirst: currentStep === 0,
         isLast: currentStep === STEPS.length - 1,
       }}

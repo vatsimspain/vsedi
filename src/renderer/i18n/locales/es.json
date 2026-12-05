@@ -27,7 +27,9 @@
     "notInstalled": "No instalado",
     "noData": "Sin datos",
     "lastSectorsFolder": "Última carpeta de sectores",
-    "openSectorsFolder": "Abrir carpeta"
+    "openSectorsFolder": "Abrir carpeta",
+    "quickUpdate": "Actualizar con mi configuración",
+    "quickUpdateHint": "Instala la última versión en {{folder}} con tu configuración guardada, sin pasar por el asistente."
   },
   "changelog": {
     "title": "Novedades",
