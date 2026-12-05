@@ -11,7 +11,10 @@ export default function FinalStepView(_: StepProps) {
   const [euroscopeExists, setEuroscopeExists] = useState(false);
 
   useEffect(() => {
-    window.electron.euroscope.exists().then(setEuroscopeExists);
+    window.electron.euroscope
+      .exists()
+      .then(setEuroscopeExists)
+      .catch(() => setEuroscopeExists(false));
   }, []);
 
   const launchAndClose = () => {

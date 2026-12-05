@@ -66,7 +66,9 @@ export default function EuroscopeStepView({ onNext, onBack }: StepProps) {
         } else {
           setPhase('ask');
         }
-      });
+        return undefined;
+      })
+      .catch(() => setPhase('ask'));
 
     const unsub = window.electron.euroscope.onInstallProgress(
       ({ stage, percent }) => {

@@ -42,10 +42,15 @@ export default class MenuBuilder {
 
     // Hidden by default (see the item's `visible: false`); only reveal it
     // once we've confirmed a BETA build is actually published.
-    isBetaChannelAvailable().then((available) => {
-      const betaItem = menu.getMenuItemById(BETA_MODE_ITEM_ID);
-      if (betaItem) betaItem.visible = available;
-    });
+    isBetaChannelAvailable()
+      .then((available) => {
+        const betaItem = menu.getMenuItemById(BETA_MODE_ITEM_ID);
+        if (betaItem) betaItem.visible = available;
+        return undefined;
+      })
+      .catch(() => {
+        // Leave the item hidden if the check fails.
+      });
 
     return menu;
   }
